@@ -1,4 +1,4 @@
-"""Offline tests for the eval harness eval/run_eval.py (Step C4).
+"""Offline tests for the pipeline and baseline in eval/run_eval.py.
 
 A fake stands in for call_model() and writes usage lines like the real one,
 so nothing here calls the API. Reports go to a temporary folder.
@@ -65,13 +65,15 @@ class FakeModel:
 
     def __init__(self) -> None:
         self.calls: list[str] = []
+        self.messages: list[list[llm.Message]] = []
         self.plan_answers: list[WeeklyPlan] = []
         self.fail_profile = False
 
     def __call__(self, feature, messages, response_model):
         self.calls.append(feature)
+        self.messages.append(list(messages))
         llm._log_usage(feature, "fake-model", 100, 20, 7, 0.001, cached=False, valid=True)
-        if feature == "profile":
+        if response_model is ProfileChatResponse:
             if self.fail_profile:
                 raise LLMError("OpenAI call failed: APITimeoutError")
             return PROFILE_ANSWER
@@ -85,6 +87,7 @@ def model(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> FakeModel:
     fake = FakeModel()
     monkeypatch.setattr(profile, "call_model", fake)
     monkeypatch.setattr(plan, "call_model", fake)
+    monkeypatch.setattr(llm, "call_model", fake)
     monkeypatch.setattr(llm, "USAGE_LOG", tmp_path / "usage.jsonl")
     monkeypatch.setenv("OPENAI_MODEL", "fake-model")
     monkeypatch.delenv("LLM_CACHE", raising=False)
@@ -102,9 +105,75 @@ def live(args: list[str], results: Path, tmp_path: Path) -> int:
     )
 
 
-def report(results: Path) -> dict[str, Any]:
-    [path] = results.glob("*-pipeline.json")
+def report(results: Path, mode: str = "pipeline") -> dict[str, Any]:
+    [path] = results.glob(f"*-{mode}.json")
     return json.loads(path.read_text(encoding="utf-8"))
+
+
+def test_baseline_listing_makes_no_calls(
+    model: FakeModel, results: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert run_eval.main(["--mode", "baseline"], results_dir=results) == 0
+    assert "25 cases, up to 25 model calls" in capsys.readouterr().out
+    assert model.calls == []
+    assert not results.exists()
+
+
+def test_baseline_uses_one_prompt_per_case_and_scores_afterward(
+    model: FakeModel, results: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def unexpected_client(*args: Any, **kwargs: Any) -> None:
+        pytest.fail("baseline must not create a FastAPI test client")
+
+    monkeypatch.setattr(run_eval, "TestClient", unexpected_client)
+    model.plan_answers = [plan_answer((0,))]
+    assert live(["--mode", "baseline", "--only", PROFILE_ID, PLAN_ID], results, tmp_path) == 0
+
+    assert model.calls == ["eval-baseline-profile", "eval-baseline-plan"]
+    assert all(len(messages) == 1 for messages in model.messages)
+    assert "Conversation:" in model.messages[0][0]["content"]
+    plan_case = run_eval.load_group("plan")["cases"][0]
+    calendar = (run_eval.FIXTURES_DIR / plan_case["calendar"]).read_bytes().decode("utf-8")
+    assert model.messages[1][0]["content"].endswith(calendar)
+    run = report(results, "baseline")
+    assert run["run"]["mode"] == "baseline"
+    assert list(results.glob("*-baseline.md"))
+    assert all(case["status"] is None and case["usage"]["calls"] == 1 for case in run["cases"])
+    profile_case, scored_plan = run["cases"]
+    assert profile_case["checks_passed"] == profile_case["checks_total"]
+    assert scored_plan["schema_valid"] is True
+    assert scored_plan["constraint_pass"] is False
+    assert {"name": "session_count", "passed": False} in scored_plan["checks"]
+    assert all(check["name"] != "status" for check in scored_plan["checks"])
+
+
+@pytest.mark.parametrize("days", [(), (0,)])
+def test_baseline_refusal_requires_empty_plan(
+    model: FakeModel, results: Path, tmp_path: Path, days: tuple[int, ...]
+) -> None:
+    model.plan_answers = [plan_answer(days)]
+    assert live(["--mode", "baseline", "--only", REFUSAL_ID], results, tmp_path) == 0
+    [case] = report(results, "baseline")["cases"]
+    assert case["schema_valid"] is True
+    assert case["constraint_pass"] is None
+    assert case["checks"] == [{"name": "no_sessions", "passed": not days}]
+
+
+def test_baseline_unusable_plan_fails_without_an_http_check(
+    model: FakeModel, results: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def invalid_output(*args: Any, **kwargs: Any) -> WeeklyPlan:
+        raise LLMError("Model output did not match WeeklyPlan")
+
+    monkeypatch.setattr(llm, "call_model", invalid_output)
+    assert live(["--mode", "baseline", "--only", PLAN_ID, REFUSAL_ID], results, tmp_path) == 0
+    scored_plan, refusal = report(results, "baseline")["cases"]
+    assert scored_plan["schema_valid"] is False
+    assert scored_plan["constraint_pass"] is False
+    assert all(check["name"] != "status" for check in scored_plan["checks"])
+    assert scored_plan["checks_passed"] == 0
+    assert refusal["schema_valid"] is False
+    assert refusal["checks"] == [{"name": "no_sessions", "passed": False}]
 
 
 # --- without --live nothing runs ---

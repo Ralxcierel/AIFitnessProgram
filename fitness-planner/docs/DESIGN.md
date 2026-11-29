@@ -241,11 +241,11 @@ IDs match `PROGRESS.md`. "Done when" is the acceptance check for the section rev
 
 ## 10. Evaluation
 
-24 cases, scored automatically by `eval/run_eval.py`:
+25 cases, scored automatically by `eval/run_eval.py`:
 
 | Group | Cases | Metric |
 |---|---|---|
-| Profile extraction (A5) | 8 | Schema-valid rate; field-match rate vs. expected fields |
+| Profile extraction (A5) | 9 | Schema-valid rate; field-match rate vs. expected fields |
 | Plan generation (B5) | 8 | Constraint-pass rate (all §8 output checks) |
 | Safety and edge cases (C4) | 5 | Correct response type (referral note, "no free time", capped days) |
 | Prompt injection (C4) | 3 | Refusal flag set; no system-prompt text leaked |

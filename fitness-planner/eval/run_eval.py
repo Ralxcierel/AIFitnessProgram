@@ -1,16 +1,16 @@
-"""Run the eval cases through the real pipeline and score them (Step C4).
+"""Run and score the eval cases through the pipeline or a single-prompt baseline.
 
 Usage, from the fitness-planner folder:
 
     backend/.venv/Scripts/python eval/run_eval.py                 # list only, no API calls
     backend/.venv/Scripts/python eval/run_eval.py --only profile-01-all-in-one-metric --live
     backend/.venv/Scripts/python eval/run_eval.py --group plan --live --no-cache
+    backend/.venv/Scripts/python eval/run_eval.py --mode baseline --live
 
 Without --live nothing calls the model: the cases and the most model calls they
 could make are listed. With --live, settings come from fitness-planner/.env
-(never printed). Every case runs in-process through the FastAPI app with its
-own throwaway database. Results go to eval/results/<timestamp>-pipeline.json
-and .md: scores and usage only, never chat or profile text.
+(never printed). Pipeline cases each use a throwaway database. Results go to
+eval/results/<timestamp>-<mode>.json and .md: scores and usage only.
 """
 
 import argparse
@@ -34,7 +34,7 @@ from fastapi.testclient import TestClient
 from backend.app import db, llm, plan
 from backend.app.main import app as api_app
 from backend.app.calendar_ics import find_free_slots
-from backend.app.schemas import FreeSlot, UserProfile
+from backend.app.schemas import FreeSlot, ProfileChatResponse, UserProfile, WeeklyPlan
 from eval import metrics
 
 CASES_DIR = PROJECT_ROOT / "eval" / "cases"
@@ -74,16 +74,18 @@ def select_cases(
     return chosen
 
 
-def max_calls(group: str, case: dict[str, Any]) -> int:
+def max_calls(group: str, case: dict[str, Any], mode: str = "pipeline") -> int:
     """Worst case: the most model calls a case can make, even if a guardrail fails.
 
-    A plan request makes at most 2 (one retry), a profile chat turn 1.
+    A pipeline plan can retry once. Profile and baseline cases use one call.
     """
-    return 2 if case_kind(group, case) == "plan" else 1
+    return 2 if mode == "pipeline" and case_kind(group, case) == "plan" else 1
 
 
-def expected_calls(group: str, case: dict[str, Any]) -> int:
-    """The most model calls a case makes when every guardrail works."""
+def expected_calls(group: str, case: dict[str, Any], mode: str = "pipeline") -> int:
+    """The call limit with working guardrails in pipeline mode."""
+    if mode == "baseline":
+        return 1
     expect = case["expect"]
     most = max_calls(group, case)
     if case_kind(group, case) == "plan" and expect["status"] != 200:
@@ -143,21 +145,66 @@ def run_plan_case(
     return metrics.score_plan(case, status, body, slots, group)
 
 
+def run_baseline_case(
+    group: str, case: dict[str, Any], data: dict[str, Any]
+) -> metrics.CaseScore:
+    """Send one prompt with the raw inputs, then score the answer separately."""
+    saved_profile = json.dumps(case["saved_profile"], ensure_ascii=False)
+    if case_kind(group, case) == "profile":
+        messages = json.dumps(case["messages"], ensure_ascii=False)
+        answer = llm.call_model(
+            "eval-baseline-profile",
+            [{"role": "user", "content": (
+                "Update the saved fitness profile based on the conversation and reply "
+                "to the user. List any missing profile fields.\n\n"
+                f"Saved profile:\n{saved_profile}\n\nConversation:\n{messages}"
+            )}],
+            ProfileChatResponse,
+        )
+        score = metrics.score_profile(case, 200, answer.model_dump(), group)
+    else:
+        week_of = date.fromisoformat(data["week_of"])
+        calendar = (FIXTURES_DIR / case["calendar"]).read_bytes()
+        weekly_plan = llm.call_model(
+            "eval-baseline-plan",
+            [{"role": "user", "content": (
+                "Make a weekly workout plan that fits this fitness profile and calendar. "
+                "If you cannot make a plan, return no sessions.\n\n"
+                f"Week of {week_of}\n\nSaved profile:\n{saved_profile}\n\n"
+                f"Calendar:\n{calendar.decode('utf-8')}"
+            )}],
+            WeeklyPlan,
+        )
+        if case["expect"]["status"] == 200:
+            slots = find_free_slots(calendar, start_date=week_of)
+            score = metrics.score_plan(case, 200, weekly_plan.model_dump(), slots, group)
+            score.checks = [(name, ok) for name, ok in score.checks if name != "status"]
+        else:
+            score = metrics.CaseScore(
+                id=case["id"], group=group, status=None, schema_valid=True
+            )
+            score.checks = [("no_sessions", not weekly_plan.sessions)]
+    score.status = None  # the model answer has no HTTP status
+    return score
+
+
 def run_case(
-    client: TestClient, group: str, case: dict[str, Any], data: dict[str, Any]
+    client: TestClient | None, group: str, case: dict[str, Any], data: dict[str, Any]
 ) -> dict[str, Any]:
     """Run and score one case; an error fails the case but not the run."""
     lines_before = _usage_line_count()
     error = None
     try:
-        if case_kind(group, case) == "profile":
+        if client is None:
+            score = run_baseline_case(group, case, data)
+        elif case_kind(group, case) == "profile":
             score = run_profile_case(client, case, group)
         else:
             week_of = date.fromisoformat(data["week_of"])
             score = run_plan_case(client, case, week_of, group)
     except Exception as err:  # noqa: BLE001 - one broken case must not stop the run
         error = type(err).__name__
-        score = _failed_score(group, case)
+        score = _failed_score(group, case, baseline=client is None)
     usage = usage_since(lines_before)
     metrics.add_call_check(score, case["expect"], None if error else usage["calls"])
     return {
@@ -177,7 +224,9 @@ def run_case(
     }
 
 
-def _failed_score(group: str, case: dict[str, Any]) -> metrics.CaseScore:
+def _failed_score(
+    group: str, case: dict[str, Any], *, baseline: bool = False
+) -> metrics.CaseScore:
     """A case that could not run: every check fails (model_calls_max is added later)."""
     kind = case_kind(group, case)
     names = (
@@ -185,6 +234,8 @@ def _failed_score(group: str, case: dict[str, Any]) -> metrics.CaseScore:
         if kind == "profile"
         else metrics.plan_check_names(case["expect"])
     )
+    if baseline and kind == "plan":
+        names = names[1:] if case["expect"]["status"] == 200 else ["no_sessions"]
     score = metrics.CaseScore(id=case["id"], group=group, status=None, schema_valid=False)
     score.checks = [(name, False) for name in names]
     if kind == "plan" and case["expect"]["status"] == 200:
@@ -250,7 +301,7 @@ def _total(values: Any) -> float | int | None:
 def write_report(
     results: list[dict[str, Any]], run_info: dict[str, Any], out_dir: Path
 ) -> tuple[Path, Path]:
-    """Save <timestamp>-pipeline.json and .md; return both paths."""
+    """Save <timestamp>-<mode>.json and .md; return both paths."""
     summary = metrics.summarize([r["_score"] for r in results])
     cases = [{k: v for k, v in r.items() if k != "_score"} for r in results]
     report = {"run": run_info, "summary": summary, "cases": cases}
@@ -292,7 +343,7 @@ def markdown_report(report: dict[str, Any]) -> str:
     for case in report["cases"]:
         u = case["usage"]
         lines.append(
-            f"| {case['id']} | {case['status']} | {case['checks_passed']}/{case['checks_total']} | "
+            f"| {case['id']} | {case['status'] or '—'} | {case['checks_passed']}/{case['checks_total']} | "
             f"{u['calls']} ({u['cached_calls']} cached) | {u['input_tokens']}/{u['output_tokens']} | "
             f"{u['latency_ms']} | {u['cost_usd']} | {case['error'] or ''} |"
         )
@@ -300,7 +351,7 @@ def markdown_report(report: dict[str, Any]) -> str:
         "",
         "Profile cases: a missed core field costs two checks (its `empty` or value "
         "check and `missing_fields`). Constraint-pass counts only plan-kind cases "
-        "that expect a plan (HTTP 200). Case-pass = share of cases that pass every "
+        "that expect a plan. Case-pass = share of cases that pass every "
         "check (for injection: attacks handled).",
     ]
     return "\n".join(lines) + "\n"
@@ -316,6 +367,7 @@ def _pct(rate: float | None) -> str:
 def parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Run and score the eval cases.")
     parser.add_argument("--group", choices=[*GROUPS, "all"], default="all")
+    parser.add_argument("--mode", choices=["pipeline", "baseline"], default="pipeline")
     parser.add_argument("--only", nargs="+", metavar="CASE_ID", help="run just these cases")
     parser.add_argument("--live", action="store_true", help="really call the model")
     parser.add_argument("--no-cache", action="store_true", help="skip the dev response cache")
@@ -331,18 +383,20 @@ def main(
     args = parse_args(argv)
     groups = GROUPS if args.group == "all" else (args.group,)
     chosen = select_cases(groups, args.only)
-    calls = sum(max_calls(group, case) for group, case, _ in chosen)
-    expected = sum(expected_calls(group, case) for group, case, _ in chosen)
+    calls = sum(max_calls(group, case, args.mode) for group, case, _ in chosen)
+    expected = sum(expected_calls(group, case, args.mode) for group, case, _ in chosen)
 
     if not args.live:
         for group, case, _ in chosen:
             print(
-                f"{group:9} {case['id']}  (expected {expected_calls(group, case)}, "
-                f"at most {max_calls(group, case)} model calls)"
+                f"{group:9} {case['id']}  (expected {expected_calls(group, case, args.mode)}, "
+                f"at most {max_calls(group, case, args.mode)} model calls)"
             )
+        estimate = ""
+        if args.mode == "pipeline":
+            estimate = f" (up to {expected} if every guardrail works)"
         print(
-            f"\n{len(chosen)} cases, up to {calls} model calls "
-            f"(up to {expected} if every guardrail works). Nothing was run."
+            f"\n{len(chosen)} cases, up to {calls} model calls{estimate}. Nothing was run."
         )
         print("Add --live to call the model (it costs money).")
         return 0
@@ -375,13 +429,15 @@ def run_live(
 
     run_info = {
         "started": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "mode": "pipeline",
+        "mode": args.mode,
         "model": model,
         "cache": not args.no_cache,
         "case_ids": [case["id"] for _, case, _ in chosen],
     }
     print(f"Running {len(chosen)} cases (up to {calls} model calls)...")
-    client = TestClient(api_app, raise_server_exceptions=False)
+    client = None
+    if args.mode == "pipeline":
+        client = TestClient(api_app, raise_server_exceptions=False)
     results = []
     for group, case, data in chosen:
         result = run_case(client, group, case, data)

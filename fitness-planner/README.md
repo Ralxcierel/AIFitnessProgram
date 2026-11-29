@@ -84,11 +84,34 @@ Front end, from `frontend/`:
 npm test -- --watch=false
 ```
 
-## Sections to complete (course requirements)
+## Reproduce the evaluation
 
-- [x] Setup instructions (step C0)
-- [x] How to run the app (step C0)
-- [ ] How to reproduce the evaluation (step C4)
-- [ ] Models and providers used (step C5)
-- [ ] Usage and cost summary (step C5)
-- [ ] AI-use disclosure — summarized from [`docs/AI_USE.md`](docs/AI_USE.md) (step C5)
+From `fitness-planner/`, list the 25 synthetic cases and estimated calls. The commands below use Windows PowerShell. On Mac/Linux, replace `backend/.venv/Scripts/python` with `backend/.venv/bin/python`.
+
+```powershell
+backend/.venv/Scripts/python eval/run_eval.py --mode pipeline
+backend/.venv/Scripts/python eval/run_eval.py --mode baseline
+```
+
+With the course API credentials configured, run two pilot cases before the full comparison. `--live` can incur API charges. Both modes use the same configured model and enable the development cache by default.
+
+```powershell
+backend/.venv/Scripts/python eval/run_eval.py --mode pipeline --only profile-01-all-in-one-metric plan-01-beginner-3-days --live
+backend/.venv/Scripts/python eval/run_eval.py --mode baseline --only profile-01-all-in-one-metric plan-01-beginner-3-days --live
+```
+
+For the full comparison, run both commands again with `--only` and its case IDs removed. Reports in `eval/results/` include per-case scores and usage in JSON and Markdown. Compare profile schema validity and field checks, plan constraint checks, and case pass rates for safety and prompt injection. The baseline sends one prompt per case with the raw inputs. Plan constraints are checked during scoring.
+
+## Model, usage, and cost
+
+The project uses OpenAI `gpt-6-luna` from the course notebook for profile chat and workout planning, including the baseline. The app records tokens, latency, and cost metadata for each model call in `logs/usage.jsonl`. To print the Markdown table used for the presentation, run:
+
+```powershell
+backend/.venv/Scripts/python eval/summarize_usage.py
+```
+
+Set `PRICE_INPUT_PER_1M` and `PRICE_OUTPUT_PER_1M` in your local `.env` before collecting usage. A dash in the summary marks an unknown total. Cached calls contribute zero tokens and cost. The plan row includes retries and shows their count separately. Live results and measured costs are pending.
+
+## AI-use disclosure
+
+The team used Claude and Claude Code for project design, scaffolding, application features, and the evaluation harness. Gemini CLI helped implement and test calendar parsing. Codex implemented and tested the baseline and usage reporting. The team checked the work with automated tests, independent code reviews, and manual browser checks with synthetic data. See the [AI-use log](docs/AI_USE.md) for details by session.

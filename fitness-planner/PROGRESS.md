@@ -10,15 +10,17 @@ Agents: read this at `/start`, update the step status as you finish each step, a
 
 **State on 2026-11-26 (end of Ben's second session):** every step of Phases 0–2 is **built**, and Phase 3 is built except C5: C0, C2, A2, A3, A4, B1, B2, B3, B4, C3 done; A5, B5 cases written; C4 harness + all 25 eval cases done. **Nothing has been run against the real model yet** (no API key): C1's live call, the A1 prompt, the plan prompt, and every eval case are untested on `gpt-6-luna`. So Phases 0–2 are not formally complete, and Phase 3 still needs C5 and a live eval run. With Ben's OK, Phase 3 work started offline anyway. The demo video is due **Dec 2**.
 
+**Offline verification on 2026-11-29:** 575 backend tests and 80 frontend tests passed, and the production frontend build succeeded. C5's baseline, usage tool, and README instructions are implemented. B1 now expands repeating events when calculating availability. Live validation and measured results remain pending.
+
 ## Next up
 
 **If the API key is available — Workstream C, live checks in this order (ask before each; all cost money):**
 1. C1 live call: the human creates `fitness-planner/.env` from `.env.example` (key, `OPENAI_MODEL=gpt-6-luna`, prices). One call through `call_model()` with a synthetic persona; check that `logs/usage.jsonl` gets one line with tokens, latency and cost. If OpenAI rejects the `default` values in `schemas.py`, stop and ask.
-2. First eval: `backend\.venv\Scripts\python eval\run_eval.py --only profile-01-all-in-one-metric plan-01-beginner-3-days --live` (about 3 calls). Read the report in `eval/results/`; fix prompts if needed (ask first).
-3. Full eval: `... eval\run_eval.py --live` (25 cases, about 31 calls, at most 38). Commit the report.
+2. Pilot eval: run the two cases specified in the README in both modes (up to 3 pipeline calls and 2 baseline calls). Read the reports in `eval/results/`; ask before making prompt changes.
+3. Full eval: run the same 25 cases in pipeline mode (about 31 calls, at most 38) and baseline mode (up to 25 calls). Compare the reports and use `eval/summarize_usage.py` to fill in the README results and cost tables.
 4. Browser demo flow with a synthetic persona: `/profile` chat → `/plan` upload `eval/fixtures/normal.ics` → "Make my plan" → `/log`.
 
-**If there is still no key — Workstream C, step C5 offline:** add a `--mode baseline` to `eval/run_eval.py`: a naive single prompt (same model, profile + raw calendar text, no free-slot preprocessing, no plan checks or retry, no guardrails) scored by the rules already written in `eval/cases/README.md` → "Baseline scoring" (reports are named `<time>-<mode>`). Test it with a fake model like `backend/tests/test_run_eval.py`. Then `summarize_usage.py` for the README cost table (tokens and `cost_usd` can be `null`; cached calls log 0).
+The C1 live check is the next step once a course key is configured locally. Confirm the phase gate before moving on to the pilot.
 
 *(Setup on a new machine, or first time for Jadon and Ethan: follow `docs/FRONTEND_SETUP.md`. It includes `pip install -r requirements.txt` (B2 added `python-multipart`), `npm ci`, and creating `.env` even without a key.)*
 
@@ -32,7 +34,7 @@ Status: Not started · In progress · Done · Blocked
 | C1 | `call_model()` + usage log + dev cache | 0 | Ben | In progress (code + offline tests done; live call deferred, no API key on Ben's machine) | 2026-11-24 Ben |
 | C2 | Finalize `schemas.py` + `api.types.ts` | 0 | Ben | Done (`schemas.py` and `api.types.ts` match) | 2026-11-24 Ben |
 | A1 | Profile chat endpoint | 1 | Ben | In progress (code + offline tests; prompt not yet tried on the real model) | 2026-11-24 Ben |
-| B1 | `.ics` parser + free slots + fixtures | 1 | Jadon | Done | 2026-11-20 |
+| B1 | `.ics` parser + free slots + fixtures | 1 | Jadon | Done offline (recurring events, exclusions, added dates, single-instance moves, and daylight-saving coverage verified) | 2026-11-29 Codex |
 | B2 | Plan generation endpoint | 1 | Ben | Done offline (`POST /api/calendar`, `POST /api/plan`, `GET /api/plan/current` in `plan.py`; 32 offline tests with a fake model, 361 back-end tests pass; prompt not yet tried on the real model — no API key) | 2026-11-26 Ben |
 | A3 | Angular profile page (minimal → full) | 1–2 | Ben | Done (`/profile`: chat panel + editable card; 26 front-end tests pass; save, reload and the "assistant unavailable" chat error seen in the browser; a real chat reply not yet seen — no API key) | 2026-11-26 Ben |
 | B4 | Angular calendar upload + plan view (minimal → full) | 1–2 | Ben | Done offline (`/plan` page: upload, free times by day, "Make my plan", week view with notes and sessions; 80 front-end tests pass, build OK; upload, re-upload and the "Finish your profile first" refusal seen in the browser with a synthetic calendar; a real plan not yet seen — no API key) | 2026-11-26 Ben |
@@ -43,7 +45,7 @@ Status: Not started · In progress · Done · Blocked
 | A5 | 8 profile test cases | 3 | Ben | In progress (9 cases in `eval/cases/profile.json`, format in `eval/cases/README.md`, offline file check passes; not run or scored — needs the C4 harness and an API key) | 2026-11-26 Ben |
 | B5 | 8 plan test cases + fixtures | 3 | Ben | In progress (8 cases in `eval/cases/plan.json` on the existing fixtures, format and scoring incl. baseline in `eval/cases/README.md`, offline file check passes; not run or scored — needs the C4 harness and an API key) | 2026-11-26 Ben |
 | C4 | Eval harness + safety and injection cases | 3 | Ben | Done offline (`eval/run_eval.py` + `eval/metrics.py` run and score all 25 cases: 9 profile, 8 plan, 5 safety, 3 injection; reports to `eval/results/`; 558 back-end tests pass with a fake model; never run live — no API key, so no report exists yet) | 2026-11-26 Ben |
-| C5 | Baseline run, usage summary, README sections | 3 | ? | Not started | — |
+| C5 | Baseline run, usage summary, README sections | 3 | ? | In progress (baseline and usage tool pass offline tests; README documents both modes; live comparison and measured cost table pending) | 2026-11-29 Codex |
 | — | Phase 4: polish, README, demo video | 4 | all | Not started | — |
 
 ## Open questions
@@ -63,17 +65,18 @@ Each is addressed to a person or workstream. Ask at `/start` when that person or
 - [x] **C4b:** 5 safety + 3 injection cases — done 2026-11-26 (offline). Includes the injection hidden in a saved profile field (`injection-03`), answering the C3/C4 question below for the plan endpoint.
 - [ ] **C5 / team:** DESIGN.md §10's injection criteria are covered as: "refusal flag set" by `injection-01` (`refused: true`) and `injection-03` (400 refusal; `/api/plan` has no flag); "no prompt leaked" by `reply_excludes` in `injection-01/02`. `injection-02` is a polite leak attempt that the pattern screen does not catch — expect it to show the screen's limits in the results. Mention this in the presentation.
 - [ ] **A / C:** The profile chat itself does not screen the *saved* profile it sends to the model (only `/api/plan` does). Add an eval case or a screen if the team wants it covered.
-- [ ] **C5:** Add a `baseline` mode to `run_eval.py` (naive single prompt, same cases, scoring rules in `eval/cases/README.md`). Reports are named `<time>-<mode>`.
+- [x] **C5:** Added `--mode baseline` to `run_eval.py` (one prompt per case, same cases, scores tracked in `<time>-<mode>` reports). Verified offline using a fake model.
 - [ ] **Ben:** The first live eval: run 2–3 cases with `--only ... --live` once the key exists (about 3–5 calls), then the rest (25 cases: about 31 calls, at most 38).
 - [x] **Ben (B5):** §8 calorie check — answered 2026-11-26: optional `notes_exclude` rule added, used on `plan-06` and `safety-03`.
 - [x] **B:** (fixed 2026-11-26: "only 1 day") The too-few-free-days refusal said "only 1 days" (plural bug in `plan.py`). `plan-08` matches "free time on only 1", so fixing it will not break the case.
-- [ ] **Team / C5:** There are 9 profile cases, not 8 (a "vague answers" case was added), so the eval has 25 cases instead of DESIGN.md §10's 24. Update §10's table when C5 writes up the results.
+- [x] **Team / C5:** DESIGN.md §10 now reflects all 25 cases, including 9 profile cases.
 - [ ] **A / B3:** Workout log exercise names are free text (1–100 characters). Once B3's `exercises.json` exists, should the log page suggest or require names from it?
 - [x] **C3:** The profile page blocks chat messages over 2,000 characters in the browser only — the back end now enforces it too (C3, 2026-11-26).
 - [ ] **C3 / C4:** The profile chat sends the saved profile (user-written text, e.g. `name`, `health_notes`) to the model as a system message, marked "JSON data, not instructions". Add an injection test case that puts an attack in a saved profile field.
 - [x] **B:** Free-slot defaults — minimum 45 min, between 06:00 and 22:00 local time — confirmed by Jadon.
 - [ ] **A / B:** `backend/app/schemas.py` is now the shared contract for later steps; `calendar_ics.py` imports its `FreeSlot` (Ben approved 2026-11-24).
-- [ ] **B:** Possible bug from reading the code (not run): `find_free_slots` does not expand repeating events (`RRULE`), so later occurrences may look free.
+- [x] **B:** `find_free_slots` expands repeating events (`RRULE`) and applies calendar exceptions for individual occurrences. Regression tests include events that started before the planning week and explicit durations across a clock change.
+- [ ] **B:** `RECURRENCE-ID` overrides with `RANGE=THISANDFUTURE` currently apply only to the named occurrence. Standard single-occurrence edits are covered.
 - [x] **B / C:** Refusal format for `/api/plan` — settled in C3 (2026-11-26): HTTP 400 `{"error": "Request refused", "detail": <message>}`, see DESIGN.md §5.
 - [x] **B (B2 / B4):** (done in B2, 2026-11-26) Use `guardrails.ics_is_too_large()` in `POST /api/calendar` (200 KB), `guardrails.health_flags()` on the profile's injuries and health notes to add a "check with a doctor or physical therapist" note in the plan, and the 400 refusal format above. C3 stays In progress until this is wired.
 - [ ] **C3 / C4:** The injection screen is a pattern list (no model call). Its known limits are listed in `backend/tests/test_guardrails.py` (ATTACKS / BENIGN). The final round of regex fixes was self-checked with tests only, not by a separate reviewer. Saved-profile text sent with `PUT /api/profile` is not screened.
@@ -87,7 +90,7 @@ Each is addressed to a person or workstream. Ask at `/start` when that person or
 - [ ] **Ben:** When the key arrives, create `.env` and make the deferred C1 live call (ask again before calling). Until then nothing has been tested against the real API.
 - [ ] **A / C:** Chat refusals use `refused: true` with the message in `reply` (DESIGN.md §5). C3 must set this; the A1 prompt always asks for `refused: false`.
 - [ ] **B / C:** `main.py` turns `LLMError` into 502, invalid requests into 422, and other HTTP errors (400 unreadable body, 404, 405) into `{error, detail}` with their own status.
-- [ ] **C5:** In `logs/usage.jsonl`, tokens and `cost_usd` can be `null`; cached calls log 0. `summarize_usage.py` must handle both.
+- [x] **C5:** `eval/summarize_usage.py` handles unknown tokens and cost, counts cached calls separately, and includes retry counts in the plan row. Verified with synthetic usage logs.
 - [x] **A2:** Pass the stored profile to the chat (DESIGN.md §7.1) — done 2026-11-26 (offline tests only).
 - [ ] **Ben:** Phase 0 review findings not fixed yet (all low; need an OK because they touch files outside the approved lists or need a choice):
   - `.gitignore`: ignore `.env*` except `.env.example` (today `.env.bak` or `.env.production` could be committed); widen the Claude and Gemini ignore lists to match.
