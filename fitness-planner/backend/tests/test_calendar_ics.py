@@ -1,8 +1,9 @@
 """Unit tests for .ics calendar parser and free-slot finder (Step B1)."""
 
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 from pathlib import Path
 import sys
+from zoneinfo import ZoneInfo
 import pytest
 
 # Ensure fitness-planner root is on sys.path regardless of execution directory
@@ -10,6 +11,7 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
+from backend.app import calendar_ics
 from backend.app.calendar_ics import FreeSlot, find_free_slots
 
 FIXTURES_DIR = PROJECT_ROOT / "eval" / "fixtures"
@@ -31,6 +33,14 @@ def normal_ics() -> str:
 def packed_ics() -> str:
     with open(FIXTURES_DIR / "packed.ics", "r", encoding="utf-8") as f:
         return f.read()
+
+
+@pytest.fixture
+def utc_calendar_clock(monkeypatch: pytest.MonkeyPatch) -> None:
+    def to_utc(value: datetime) -> datetime:
+        return value.astimezone(timezone.utc).replace(tzinfo=None)
+
+    monkeypatch.setattr(calendar_ics, "_local_datetime", to_utc)
 
 
 def test_empty_calendar_returns_full_day_slots(empty_ics: str) -> None:
@@ -154,3 +164,91 @@ def test_invalid_ics_raises_value_error() -> None:
     """Invalid ics syntax should raise a clear ValueError."""
     with pytest.raises(ValueError, match="Invalid .ics calendar format"):
         find_free_slots("INVALID ICS CONTENT THAT CANNOT BE PARSED")
+
+
+def test_recurring_events_from_before_the_window_respect_exceptions() -> None:
+    calendar = """BEGIN:VCALENDAR
+VERSION:2.0
+BEGIN:VEVENT
+UID:synthetic-series
+DTSTART:20261116T180000
+DTEND:20261116T190000
+RRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE
+EXDATE:20261124T180000
+RDATE;VALUE=PERIOD:20261126T120000/20261126T140000
+END:VEVENT
+BEGIN:VEVENT
+UID:synthetic-series
+RECURRENCE-ID:20261125T180000
+DTSTART:20261125T090000
+DTEND:20261125T100000
+END:VEVENT
+END:VCALENDAR"""
+    slots = find_free_slots(calendar, start_date=date(2026, 11, 23), days=4)
+
+    assert [
+        (slot.start.day, slot.start.hour, slot.end.hour) for slot in slots
+    ] == [
+        (23, 6, 18), (23, 19, 22),
+        (24, 6, 22),
+        (25, 6, 9), (25, 10, 22),
+        (26, 6, 12), (26, 14, 22),
+    ]
+
+
+def test_recurring_all_day_event_can_start_before_the_window() -> None:
+    calendar = """BEGIN:VCALENDAR
+VERSION:2.0
+BEGIN:VEVENT
+UID:synthetic-all-day
+DTSTART;VALUE=DATE:20261115
+DTEND;VALUE=DATE:20261117
+RRULE:FREQ=WEEKLY;COUNT=2
+END:VEVENT
+END:VCALENDAR"""
+    slots = find_free_slots(calendar, start_date=date(2026, 11, 23), days=2)
+
+    assert len(slots) == 1
+    assert slots[0].start == datetime(2026, 11, 24, 6)
+    assert slots[0].end == datetime(2026, 11, 24, 22)
+
+
+def test_recurring_event_keeps_its_time_zone_across_clock_changes(
+    utc_calendar_clock: None,
+) -> None:
+    calendar = """BEGIN:VCALENDAR
+VERSION:2.0
+BEGIN:VEVENT
+UID:synthetic-time-zone
+DTSTART;TZID=America/New_York:20261026T120000
+DTEND;TZID=America/New_York:20261026T130000
+RRULE:FREQ=WEEKLY
+END:VEVENT
+END:VCALENDAR"""
+    event_zone = ZoneInfo("America/New_York")
+    start = datetime(2026, 11, 2, 12, tzinfo=event_zone).astimezone(timezone.utc)
+    end = datetime(2026, 11, 2, 13, tzinfo=event_zone).astimezone(timezone.utc)
+    slots = find_free_slots(calendar, start_date=start.date(), days=2)
+
+    assert slots[0].end == start.replace(tzinfo=None)
+    assert slots[1].start == end.replace(tzinfo=None)
+
+
+def test_recurring_timed_end_keeps_elapsed_duration_across_clock_changes(
+    utc_calendar_clock: None,
+) -> None:
+    calendar = """BEGIN:VCALENDAR
+VERSION:2.0
+BEGIN:VEVENT
+UID:synthetic-duration
+DTSTART;TZID=America/New_York:20261101T003000
+DTEND;TZID=America/New_York:20261101T073000
+RRULE:FREQ=WEEKLY
+END:VEVENT
+END:VCALENDAR"""
+    # The first event lasts eight elapsed hours because the clock falls back.
+    end = datetime(2026, 11, 8, 8, 30, tzinfo=ZoneInfo("America/New_York"))
+    local_end = end.astimezone(timezone.utc).replace(tzinfo=None)
+    slots = find_free_slots(calendar, start_date=local_end.date(), days=2)
+
+    assert any(slot.start == local_end for slot in slots)

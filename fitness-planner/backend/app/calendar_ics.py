@@ -8,26 +8,121 @@ Course rules: Only free time slots reach the LLM — event titles, summaries,
 and descriptions are explicitly stripped and never returned.
 """
 
-from datetime import date, datetime, time, timedelta
-from typing import Sequence
+from collections.abc import Iterator
+from datetime import date, datetime, time, timedelta, timezone
+
 import icalendar
+from dateutil.rrule import rrulestr
 
 from .schemas import FreeSlot
 
 
-def _to_naive_datetime(dt_val: datetime | date, default_time: time = time(0, 0)) -> datetime:
-    """Normalize date or datetime to a naive datetime for consistent interval math.
+def _event_datetime(value: datetime | date) -> datetime:
+    """Keep the event's time zone for recurrence and convert all-day dates."""
+    if isinstance(value, datetime):
+        return value
+    return datetime.combine(value, time.min)
 
-    If timezone-aware, converts to local system timezone first, then strips tzinfo.
-    """
-    if isinstance(dt_val, datetime):
-        if dt_val.tzinfo is not None:
-            # Convert to local timezone before stripping tzinfo
-            dt_val = dt_val.astimezone().replace(tzinfo=None)
-        return dt_val
-    elif isinstance(dt_val, date):
-        return datetime.combine(dt_val, default_time)
-    raise TypeError(f"Expected date or datetime, got {type(dt_val)}")
+
+def _local_datetime(value: datetime) -> datetime:
+    """Convert aware timestamps to the same local clock as the planning window."""
+    return value.astimezone().replace(tzinfo=None) if value.tzinfo is not None else value
+
+
+def _event_dates(
+    event: icalendar.Event, name: str
+) -> Iterator[datetime | date | tuple[datetime, datetime | timedelta]]:
+    """Read repeated date-list properties (EXDATE or RDATE)."""
+    values = event.get(name, [])
+    for value in values if isinstance(values, list) else [values]:
+        for item in value.dts:
+            yield item.dt
+
+
+def _rule_starts(
+    event: icalendar.Event, start: datetime, window_end: datetime
+) -> Iterator[datetime]:
+    """Expand recurrence rules through the end of the requested window."""
+    rules = event.get("RRULE", [])
+    stop = window_end.astimezone(start.tzinfo) if start.tzinfo else window_end
+    for rule in rules if isinstance(rules, list) else [rules]:
+        if start >= stop:
+            continue
+        occurrences = rrulestr(rule.to_ical().decode("ascii"), dtstart=start)
+        for index, occurrence in enumerate(occurrences):
+            if occurrence >= stop:
+                break
+            if index >= 100_000:
+                raise ValueError("Calendar recurrence has too many occurrences.")
+            yield occurrence
+
+
+def _occurrence_end(
+    start: datetime, duration: timedelta, exact_duration: bool
+) -> datetime:
+    # Explicit timed DTEND repeats its elapsed duration. DURATION and all-day
+    # events use calendar time in the event's own time zone.
+    if exact_duration:
+        start = start.astimezone(timezone.utc)
+    return start + duration
+
+
+def _busy_intervals(
+    calendar: icalendar.Calendar, window_start: datetime, window_end: datetime
+) -> Iterator[tuple[datetime, datetime]]:
+    events = calendar.walk("VEVENT")
+    replacements: dict[str, set[datetime]] = {}
+    for event in events:
+        recurrence_id = event.get("RECURRENCE-ID")
+        if recurrence_id is not None:
+            original = _local_datetime(_event_datetime(recurrence_id.dt))
+            replacements.setdefault(str(event.get("UID", "")), set()).add(original)
+
+    for event in events:
+        if event.get("DTSTART") is None or event.get("STATUS") == "CANCELLED":
+            continue
+        original_start = event.decoded("DTSTART")
+        start = _event_datetime(original_start)
+        exact_duration = False
+        if event.get("DTEND") is not None:
+            end = _event_datetime(event.decoded("DTEND"))
+            exact_duration = start.tzinfo is not None and end.tzinfo is not None
+            if exact_duration:
+                duration = end.astimezone(timezone.utc) - start.astimezone(timezone.utc)
+            else:
+                duration = end - start
+        elif event.get("DURATION") is not None:
+            duration = event.decoded("DURATION")
+        else:
+            duration = timedelta(hours=1) if isinstance(original_start, datetime) else timedelta(days=1)
+
+        excluded = {
+            _local_datetime(_event_datetime(value)) for value in _event_dates(event, "EXDATE")
+        }
+        if event.get("RECURRENCE-ID") is None:
+            excluded.update(replacements.get(str(event.get("UID", "")), ()))
+
+        occurrences = {start: _occurrence_end(start, duration, exact_duration)}
+        for occurrence in _rule_starts(event, start, window_end):
+            end = _occurrence_end(occurrence, duration, exact_duration)
+            if _local_datetime(end) > window_start:
+                occurrences[occurrence] = end
+        for value in _event_dates(event, "RDATE"):
+            if isinstance(value, tuple):
+                period_start, period_end = value
+                occurrences[period_start] = (
+                    period_start + period_end if isinstance(period_end, timedelta) else period_end
+                )
+            else:
+                occurrence = _event_datetime(value)
+                occurrences[occurrence] = _occurrence_end(occurrence, duration, exact_duration)
+
+        for occurrence, end in occurrences.items():
+            busy_start = _local_datetime(occurrence)
+            busy_end = _local_datetime(end)
+            if busy_start not in excluded and busy_start < busy_end:
+                if busy_end > window_start and busy_start < window_end:
+                    yield busy_start, busy_end
 
 
 def _merge_intervals(intervals: list[tuple[datetime, datetime]]) -> list[tuple[datetime, datetime]]:
@@ -85,36 +180,12 @@ def find_free_slots(
         except Exception as err:
             raise ValueError(f"Invalid .ics calendar format: {err}") from err
 
-    # Extract all busy intervals from VEVENT components
-    raw_busy_intervals: list[tuple[datetime, datetime]] = []
-
-    for component in cal.walk():
-        if component.name == "VEVENT":
-            dtstart = component.get("dtstart")
-            dtend = component.get("dtend")
-            duration = component.get("duration")
-
-            if not dtstart:
-                continue
-
-            start_dt = _to_naive_datetime(dtstart.dt, time(0, 0))
-
-            if dtend:
-                # In RFC 5545, date-only DTEND is non-inclusive midnight (time(0, 0))
-                end_dt = _to_naive_datetime(dtend.dt, time(0, 0))
-            elif duration:
-                end_dt = start_dt + duration.dt
-            else:
-                # If no end and no duration, default to full day or 1-hour event
-                if isinstance(dtstart.dt, date) and not isinstance(dtstart.dt, datetime):
-                    end_dt = start_dt + timedelta(days=1)
-                else:
-                    end_dt = start_dt + timedelta(hours=1)
-
-            if end_dt > start_dt:
-                raw_busy_intervals.append((start_dt, end_dt))
-
-    merged_busy = _merge_intervals(raw_busy_intervals)
+    window_start = datetime.combine(start_date, time.min)
+    window_end = window_start + timedelta(days=days)
+    try:
+        merged_busy = _merge_intervals(list(_busy_intervals(cal, window_start, window_end)))
+    except (TypeError, AttributeError, OverflowError) as err:
+        raise ValueError("Invalid .ics event or recurrence.") from err
 
     free_slots: list[FreeSlot] = []
     min_duration = timedelta(minutes=min_minutes)
