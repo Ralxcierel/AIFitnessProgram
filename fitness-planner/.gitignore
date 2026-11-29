@@ -1,7 +1,6 @@
 # Secrets — never commit
-.env
-.env.local
-.env.*.local
+.env*
+!.env.example
 
 # Local data (may contain personal information)
 backend/data/

@@ -10,7 +10,7 @@ Agents: read this at `/start`, update the step status as you finish each step, a
 
 **State on 2026-11-26 (end of Ben's second session):** every step of Phases 0–2 is **built**, and Phase 3 is built except C5: C0, C2, A2, A3, A4, B1, B2, B3, B4, C3 done; A5, B5 cases written; C4 harness + all 25 eval cases done. **Nothing has been run against the real model yet** (no API key): C1's live call, the A1 prompt, the plan prompt, and every eval case are untested on `gpt-6-luna`. So Phases 0–2 are not formally complete, and Phase 3 still needs C5 and a live eval run. With Ben's OK, Phase 3 work started offline anyway. The demo video is due **Dec 2**.
 
-**Offline verification on 2026-11-29:** 576 backend tests and 80 frontend tests passed, and the production frontend build succeeded. C5's baseline, usage tool, and README instructions are implemented. B1 expands repeating events when calculating availability. C3 screens saved-profile text before both chat and plan calls. Live validation and measured results remain pending.
+**Offline verification on 2026-11-29:** 576 backend tests and 80 frontend tests passed, and the production frontend build succeeded. C5's baseline, usage tool, and README instructions are implemented. B1 expands repeating events when calculating availability. C3 screens saved-profile text before both chat and plan calls. Git ignore checks passed for local environment files, cached responses, and the tracked example. Live validation and measured results remain pending.
 
 ## Next up
 
@@ -93,8 +93,8 @@ Each is addressed to a person or workstream. Ask at `/start` when that person or
 - [x] **C5:** `eval/summarize_usage.py` handles unknown tokens and cost, counts cached calls separately, and includes retry counts in the plan row. Verified with synthetic usage logs.
 - [x] **A2:** Pass the stored profile to the chat (DESIGN.md §7.1) — done 2026-11-26 (offline tests only).
 - [ ] **Ben:** Phase 0 review findings not fixed yet (all low; need an OK because they touch files outside the approved lists or need a choice):
-  - `.gitignore`: ignore `.env*` except `.env.example` (today `.env.bak` or `.env.production` could be committed); widen the Claude and Gemini ignore lists to match.
-  - Dev cache (`eval/cache/`) will hold profile data: add it to the Claude and Gemini ignore lists and tell users to set `LLM_CACHE=0` with real data.
+  - Git and Gemini now exclude `.env` variants and allow `.env.example`. Claude permissions for additional `.env` variants still need review.
+  - Claude and Gemini now have response-cache read exclusions. Guidance for disabling the dev cache with real data remains open.
   - `llm.py`: if `logs/usage.jsonl` cannot be written, the paid result is lost. Raise `LLMError`, or warn and return the result? (It also reaches the user as a plain-text 500.)
   - `llm.py`: output cut off mid-JSON is reported as "did not match" instead of "incomplete".
   - `docs/DESIGN.md`: §6 still says "Draft"; §9 and §11 do not mention the cache key with schema, or `null` tokens and cost.

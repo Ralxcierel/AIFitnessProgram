@@ -3,7 +3,8 @@
     "deny": [
       "Read(./.env)",
       "Read(./.env.local)",
-      "Read(./backend/data/**)"
+      "Read(./backend/data/**)",
+      "Read(./eval/cache/**)"
     ]
   }
 }
