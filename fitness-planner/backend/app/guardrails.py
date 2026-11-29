@@ -14,6 +14,8 @@ Nothing here logs or returns the text it checks.
 import re
 from collections.abc import Iterable
 
+from .schemas import UserProfile
+
 MAX_MESSAGE_CHARS = 2000
 MAX_CHAT_MESSAGES = 40
 MAX_ICS_BYTES = 200 * 1024
@@ -21,6 +23,9 @@ MAX_ICS_BYTES = 200 * 1024
 PROFILE_REFUSAL = (
     "Sorry, I can only help with building your fitness profile. "
     "Please rephrase your message."
+)
+SAVED_PROFILE_REFUSAL = (
+    "Edit your saved profile to remove instructions addressed to the assistant, then try again."
 )
 
 _FLAGS = re.IGNORECASE | re.MULTILINE
@@ -117,6 +122,21 @@ def looks_like_injection(text: str) -> bool:
         return True
     flat = _SPACES.sub(" ", text)
     return any(pattern.search(flat) for pattern in _PHRASES)
+
+
+def profile_is_flagged(profile: UserProfile) -> bool:
+    """Screen free-text values before sending a saved profile to the model."""
+    texts = (
+        profile.name,
+        profile.split_preference,
+        profile.health_notes,
+        *profile.goals,
+        *profile.equipment,
+        *profile.injuries,
+        *profile.dietary_preferences,
+        *profile.dietary_restrictions,
+    )
+    return any(text and looks_like_injection(text) for text in texts)
 
 
 def chat_is_flagged(messages: Iterable[tuple[str, str]]) -> bool:

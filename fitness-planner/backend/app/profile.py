@@ -80,13 +80,18 @@ def profile_chat(request: ProfileChatRequest) -> ProfileChatResponse:
     """Reply to the user, save the profile so far, and return it.
 
     A refusal keeps the saved profile unchanged and returns it with the reply.
-    A chat flagged by the injection screen is refused without a model call.
+    Flagged chat or saved profile text is refused before a model call.
     """
     saved = db.load_profile()
     chat = [(message.role, message.content) for message in request.messages]
-    if guardrails.chat_is_flagged(chat):
+    refusal = None
+    if guardrails.profile_is_flagged(saved):
+        refusal = guardrails.SAVED_PROFILE_REFUSAL
+    elif guardrails.chat_is_flagged(chat):
+        refusal = guardrails.PROFILE_REFUSAL
+    if refusal is not None:
         return ProfileChatResponse(
-            reply=guardrails.PROFILE_REFUSAL,
+            reply=refusal,
             profile=saved,
             missing_fields=missing_fields(saved),
             refused=True,

@@ -23,6 +23,7 @@ from pydantic import BaseModel
 
 from . import db, guardrails, plan_checks
 from .calendar_ics import find_free_slots
+from .guardrails import profile_is_flagged
 from .llm import Message, call_model
 from .profile import missing_fields
 from .schemas import FreeSlot, UserProfile, WeeklyPlan
@@ -194,29 +195,6 @@ def current_plan() -> WeeklyPlan:
     if plan is None:
         raise HTTPException(status_code=404, detail="No plan yet")
     return plan
-
-
-def profile_texts(profile: UserProfile) -> list[str]:
-    """Every free-text value in the profile."""
-    texts = [profile.name, profile.split_preference, profile.health_notes]
-    for values in (
-        profile.goals,
-        profile.equipment,
-        profile.injuries,
-        profile.dietary_preferences,
-        profile.dietary_restrictions,
-    ):
-        texts.extend(values)
-    return [text for text in texts if text]
-
-
-def profile_is_flagged(profile: UserProfile) -> bool:
-    """True if any profile text looks like a prompt injection.
-
-    Text saved with PUT /api/profile is not screened when saved, so it is
-    screened here before it reaches the model.
-    """
-    return any(guardrails.looks_like_injection(text) for text in profile_texts(profile))
 
 
 def health_flags(profile: UserProfile) -> list[str]:

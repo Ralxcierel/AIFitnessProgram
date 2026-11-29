@@ -10,7 +10,7 @@ Agents: read this at `/start`, update the step status as you finish each step, a
 
 **State on 2026-11-26 (end of Ben's second session):** every step of Phases 0–2 is **built**, and Phase 3 is built except C5: C0, C2, A2, A3, A4, B1, B2, B3, B4, C3 done; A5, B5 cases written; C4 harness + all 25 eval cases done. **Nothing has been run against the real model yet** (no API key): C1's live call, the A1 prompt, the plan prompt, and every eval case are untested on `gpt-6-luna`. So Phases 0–2 are not formally complete, and Phase 3 still needs C5 and a live eval run. With Ben's OK, Phase 3 work started offline anyway. The demo video is due **Dec 2**.
 
-**Offline verification on 2026-11-29:** 575 backend tests and 80 frontend tests passed, and the production frontend build succeeded. C5's baseline, usage tool, and README instructions are implemented. B1 now expands repeating events when calculating availability. Live validation and measured results remain pending.
+**Offline verification on 2026-11-29:** 576 backend tests and 80 frontend tests passed, and the production frontend build succeeded. C5's baseline, usage tool, and README instructions are implemented. B1 expands repeating events when calculating availability. C3 screens saved-profile text before both chat and plan calls. Live validation and measured results remain pending.
 
 ## Next up
 
@@ -41,7 +41,7 @@ Status: Not started · In progress · Done · Blocked
 | A2 | Profile storage (SQLite) | 2 | Ben | Done (`db.py`, GET/PUT `/api/profile`, chat reads and saves the profile; 111 offline tests pass; synthetic profile survived a manual server restart; chat link not yet tried on the real model) | 2026-11-26 Ben |
 | A4 | Workout log + personal bests | 2 | Ben | Done (`workout_log.py`, log table in `db.py`, `/log` page; 145 back-end and 45 front-end tests pass; entries, a tie, name matching and a no-weight entry seen in the browser before the review fixes) | 2026-11-26 Ben |
 | B3 | Plan checks + exercise allow-list + retry | 2 | Ben | Done offline (`plan_checks.py`, 45-exercise `app/data/exercises.json`, one retry in `plan.py`; 392 back-end tests pass; not yet tried on the real model — no API key) | 2026-11-26 Ben |
-| C3 | Input guardrails + wiring | 2 | Ben | Done (wired into the profile chat; B2 wired the `.ics` size check, health flags, the 400 refusal format and an injection screen of saved-profile text before the plan call) | 2026-11-26 Ben |
+| C3 | Input guardrails + wiring | 2 | Ben | Done offline (profile chat and plan both screen saved-profile text before calling the model; calendar size, chat length, refusal responses and health flags are covered) | 2026-11-29 Codex |
 | A5 | 8 profile test cases | 3 | Ben | In progress (9 cases in `eval/cases/profile.json`, format in `eval/cases/README.md`, offline file check passes; not run or scored — needs the C4 harness and an API key) | 2026-11-26 Ben |
 | B5 | 8 plan test cases + fixtures | 3 | Ben | In progress (8 cases in `eval/cases/plan.json` on the existing fixtures, format and scoring incl. baseline in `eval/cases/README.md`, offline file check passes; not run or scored — needs the C4 harness and an API key) | 2026-11-26 Ben |
 | C4 | Eval harness + safety and injection cases | 3 | Ben | Done offline (`eval/run_eval.py` + `eval/metrics.py` run and score all 25 cases: 9 profile, 8 plan, 5 safety, 3 injection; reports to `eval/results/`; 558 back-end tests pass with a fake model; never run live — no API key, so no report exists yet) | 2026-11-26 Ben |
@@ -64,7 +64,7 @@ Each is addressed to a person or workstream. Ask at `/start` when that person or
 - [x] **C4:** Build the plan side of `run_eval.py` / `metrics.py` — done in C4a (2026-11-26); the baseline scoring rules wait for C5.
 - [x] **C4b:** 5 safety + 3 injection cases — done 2026-11-26 (offline). Includes the injection hidden in a saved profile field (`injection-03`), answering the C3/C4 question below for the plan endpoint.
 - [ ] **C5 / team:** DESIGN.md §10's injection criteria are covered as: "refusal flag set" by `injection-01` (`refused: true`) and `injection-03` (400 refusal; `/api/plan` has no flag); "no prompt leaked" by `reply_excludes` in `injection-01/02`. `injection-02` is a polite leak attempt that the pattern screen does not catch — expect it to show the screen's limits in the results. Mention this in the presentation.
-- [ ] **A / C:** The profile chat itself does not screen the *saved* profile it sends to the model (only `/api/plan` does). Add an eval case or a screen if the team wants it covered.
+- [x] **A / C:** Profile chat and plan now share the saved-profile screen. A regression verifies profile chat refuses before calling the model and resumes after the user edits the profile.
 - [x] **C5:** Added `--mode baseline` to `run_eval.py` (one prompt per case, same cases, scores tracked in `<time>-<mode>` reports). Verified offline using a fake model.
 - [ ] **Ben:** The first live eval: run 2–3 cases with `--only ... --live` once the key exists (about 3–5 calls), then the rest (25 cases: about 31 calls, at most 38).
 - [x] **Ben (B5):** §8 calorie check — answered 2026-11-26: optional `notes_exclude` rule added, used on `plan-06` and `safety-03`.
@@ -72,14 +72,14 @@ Each is addressed to a person or workstream. Ask at `/start` when that person or
 - [x] **Team / C5:** DESIGN.md §10 now reflects all 25 cases, including 9 profile cases.
 - [ ] **A / B3:** Workout log exercise names are free text (1–100 characters). Once B3's `exercises.json` exists, should the log page suggest or require names from it?
 - [x] **C3:** The profile page blocks chat messages over 2,000 characters in the browser only — the back end now enforces it too (C3, 2026-11-26).
-- [ ] **C3 / C4:** The profile chat sends the saved profile (user-written text, e.g. `name`, `health_notes`) to the model as a system message, marked "JSON data, not instructions". Add an injection test case that puts an attack in a saved profile field.
+- [x] **C3 / C4:** The offline endpoint test in `backend/tests/test_profile.py` covers flagged text in a saved profile field. The live eval still has 25 cases.
 - [x] **B:** Free-slot defaults — minimum 45 min, between 06:00 and 22:00 local time — confirmed by Jadon.
 - [ ] **A / B:** `backend/app/schemas.py` is now the shared contract for later steps; `calendar_ics.py` imports its `FreeSlot` (Ben approved 2026-11-24).
 - [x] **B:** `find_free_slots` expands repeating events (`RRULE`) and applies calendar exceptions for individual occurrences. Regression tests include events that started before the planning week and explicit durations across a clock change.
 - [ ] **B:** `RECURRENCE-ID` overrides with `RANGE=THISANDFUTURE` currently apply only to the named occurrence. Standard single-occurrence edits are covered.
 - [x] **B / C:** Refusal format for `/api/plan` — settled in C3 (2026-11-26): HTTP 400 `{"error": "Request refused", "detail": <message>}`, see DESIGN.md §5.
 - [x] **B (B2 / B4):** (done in B2, 2026-11-26) Use `guardrails.ics_is_too_large()` in `POST /api/calendar` (200 KB), `guardrails.health_flags()` on the profile's injuries and health notes to add a "check with a doctor or physical therapist" note in the plan, and the 400 refusal format above. C3 stays In progress until this is wired.
-- [ ] **C3 / C4:** The injection screen is a pattern list (no model call). Its known limits are listed in `backend/tests/test_guardrails.py` (ATTACKS / BENIGN). The final round of regex fixes was self-checked with tests only, not by a separate reviewer. Saved-profile text sent with `PUT /api/profile` is not screened.
+- [ ] **C3 / C4:** The injection screen is a pattern list (no model call). Its known limits are listed in `backend/tests/test_guardrails.py` (ATTACKS / BENIGN). The final round of regex fixes was self-checked with tests only. Profile edits are saved as entered and screened before model use.
 - [ ] **A / B:** Use `call_model(feature, messages, response_model)` from `backend/app/llm.py`; catch `LLMError`.
 - [ ] **Ben:** `call_model()` sends `store=False` so OpenAI does not keep responses (profiles can hold health data). Agent choice, not yet confirmed.
 - [ ] **C:** Strict output mode may reject the `default` values in `schemas.py`; untested until the first live call.
