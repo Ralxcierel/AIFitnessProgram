@@ -84,6 +84,15 @@ Front end, from `frontend/`:
 npm test -- --watch=false
 ```
 
+## Sections to complete (course requirements)
+
+- [x] Setup instructions (step C0)
+- [x] How to run the app (step C0)
+- [ ] How to reproduce the evaluation (step C4)
+- [ ] Models and providers used (step C5)
+- [ ] Usage and cost summary (step C5)
+- [ ] AI-use disclosure — summarized from [`docs/AI_USE.md`](docs/AI_USE.md) (step C5)
+
 ## Reproduce the evaluation
 
 From `fitness-planner/`, list the 25 synthetic cases and estimated calls. The commands below use Windows PowerShell. On Mac/Linux, replace `backend/.venv/Scripts/python` with `backend/.venv/bin/python`.
