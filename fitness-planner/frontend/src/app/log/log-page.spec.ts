@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { LogEntry, PersonalBest } from '../core/api.types';
-import { LogPage, today } from './log-page';
+import { LogPage, today, workoutDateRange } from './log-page';
 
 const SQUAT: LogEntry = {
   id: 1,
@@ -25,6 +25,15 @@ const BEST: PersonalBest = { exercise: 'Squat', best_weight_kg: 60, date: '2026-
 describe('today', () => {
   it('formats the date as YYYY-MM-DD in local time', () => {
     expect(today(new Date(2026, 0, 5, 23, 30))).toBe('2026-01-05');
+  });
+});
+
+describe('workoutDateRange', () => {
+  it('uses local dates and moves a leap-day cutoff back to February 28', () => {
+    expect(workoutDateRange(new Date(2028, 1, 29, 23, 30))).toEqual({
+      min: '2023-02-28',
+      max: '2028-02-29',
+    });
   });
 });
 
@@ -66,6 +75,51 @@ describe('LogPage', () => {
   it('starts with today in the date field', async () => {
     await answerLoad([], []);
     expect(field('date').value).toBe(today());
+    const { min, max } = workoutDateRange();
+    expect(field('date').min).toBe(min);
+    expect(field('date').max).toBe(max);
+  });
+
+  it('accepts the five-year cutoff and refuses older, future, and five-digit dates', async () => {
+    await answerLoad([], []);
+    type('exercise', 'Squat');
+    type('sets', '3');
+    type('reps', '5');
+
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    for (const date of ['1900-01-01', today(tomorrow), '10000-01-01']) {
+      type('date', date);
+      submit();
+      http.expectNone({ method: 'POST', url: '/api/log' });
+      expect(await text()).toContain('Pick a date from');
+    }
+
+    const { min } = workoutDateRange();
+    type('date', min);
+    submit();
+    const request = http.expectOne({ method: 'POST', url: '/api/log' });
+    expect(request.request.body.date).toBe(min);
+    request.flush({ ...SQUAT, date: min });
+    await answerLoad([], []);
+  });
+
+  it('filters pasted or dropped values for the numeric workout fields', async () => {
+    await answerLoad([], []);
+    for (const [id, value, allowed] of [
+      ['sets', '3', true],
+      ['reps', '1.5', false],
+      ['weight_kg', '62.5', true],
+      ['weight_kg', '1e2', false],
+      ['weight_kg', '60 kg', false],
+      ['weight_kg', '0.5.2', false],
+    ] as const) {
+      for (const [kind, data] of [['paste', 'clipboardData'], ['drop', 'dataTransfer']] as const) {
+        const event = new Event(kind, { cancelable: true });
+        Object.defineProperty(event, data, { value: { getData: () => value } });
+        expect(field(id).dispatchEvent(event)).toBe(allowed);
+      }
+    }
   });
 
   it('shows empty messages when nothing is logged', async () => {
@@ -97,7 +151,10 @@ describe('LogPage', () => {
 
   it('posts a new entry, then reloads the log and bests', async () => {
     await answerLoad([], []);
-    type('date', '2026-11-22');
+    const yesterday = new Date();
+    yesterday.setDate(yesterday.getDate() - 1);
+    const date = today(yesterday);
+    type('date', date);
     type('exercise', '  Squat ');
     type('sets', '3');
     type('reps', '5');
@@ -107,7 +164,7 @@ describe('LogPage', () => {
     const request = http.expectOne({ method: 'POST', url: '/api/log' });
     expect(request.request.body).toEqual({
       id: null,
-      date: '2026-11-22',
+      date,
       exercise: 'Squat',
       sets: 3,
       reps: 5,
@@ -115,12 +172,12 @@ describe('LogPage', () => {
     } satisfies LogEntry);
     const saved = { ...(request.request.body as LogEntry), id: 3 };
     request.flush(saved);
-    await answerLoad([saved], [{ exercise: 'Squat', best_weight_kg: 62.5, date: '2026-11-22' }]);
+    await answerLoad([saved], [{ exercise: 'Squat', best_weight_kg: 62.5, date }]);
 
     expect(await text()).toContain('Logged Squat.');
     expect(page().querySelector('table.bests')?.textContent).toContain('62.5');
     // Date and exercise stay for the next set; the numbers are cleared.
-    expect(field('date').value).toBe('2026-11-22');
+    expect(field('date').value).toBe(date);
     expect(field('exercise').value).toBe('Squat');
     expect(field('sets').value).toBe('');
   });

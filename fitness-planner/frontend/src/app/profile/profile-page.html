@@ -70,6 +70,8 @@
         pInputText
         id="height_cm"
         type="number"
+        inputmode="decimal"
+        numericEntry="decimal"
         formControlName="height_cm"
         step="0.1"
         [invalid]="showRangeError('height_cm')"
@@ -85,6 +87,8 @@
         pInputText
         id="weight_kg"
         type="number"
+        inputmode="decimal"
+        numericEntry="decimal"
         formControlName="weight_kg"
         step="0.1"
         [invalid]="showRangeError('weight_kg')"
@@ -115,6 +119,8 @@
         pInputText
         id="workout_days"
         type="number"
+        inputmode="numeric"
+        numericEntry="integer"
         formControlName="workout_days"
         step="1"
         [invalid]="showRangeError('workout_days')"
@@ -130,6 +136,8 @@
         pInputText
         id="session_minutes"
         type="number"
+        inputmode="numeric"
+        numericEntry="integer"
         formControlName="session_minutes"
         step="1"
         [invalid]="showRangeError('session_minutes')"

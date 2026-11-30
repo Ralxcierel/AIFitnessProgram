@@ -97,6 +97,29 @@ describe('ProfilePage', () => {
     );
   });
 
+  it('filters letters and signs and permits a decimal point only in decimal fields', async () => {
+    await loadWith(SAMPLE);
+    for (const id of ['height_cm', 'weight_kg', 'workout_days', 'session_minutes']) {
+      const element = field<HTMLInputElement>(id);
+      for (const key of ['e', 'a', '+', '-']) {
+        const event = new KeyboardEvent('keydown', { key, cancelable: true });
+        expect(element.dispatchEvent(event)).toBe(false);
+      }
+      const edit = new InputEvent('beforeinput', { data: '.', cancelable: true });
+      expect(element.dispatchEvent(edit)).toBe(id === 'height_cm' || id === 'weight_kg');
+      const shortcut = new KeyboardEvent('keydown', { key: 'a', ctrlKey: true, cancelable: true });
+      expect(element.dispatchEvent(shortcut)).toBe(true);
+    }
+  });
+
+  it('rejects exponent notation in the form if it reaches the input', async () => {
+    await loadWith(SAMPLE);
+    type('height_cm', '1.8e2');
+    submit('.card');
+    http.expectNone('/api/profile');
+    expect(await text()).toContain('Please fix the highlighted fields first.');
+  });
+
   it('updates the missing list as the user edits', async () => {
     await loadWith(SAMPLE);
     type('goals', ' , ');

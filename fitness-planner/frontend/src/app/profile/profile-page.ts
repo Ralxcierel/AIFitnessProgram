@@ -15,6 +15,7 @@ import { Select } from 'primeng/select';
 import { Textarea } from 'primeng/textarea';
 import { ChatMessage, Experience, UserProfile } from '../core/api.types';
 import { errorText } from '../core/error-text';
+import { NumericEntry } from '../core/numeric-entry';
 import { ProfileService } from './profile.service';
 
 /** Core fields a plan needs; mirrors CORE_FIELDS in backend/app/profile.py. */
@@ -159,7 +160,7 @@ function profileErrorText(err: unknown): string {
 /** Profile page: chat to build the profile, then check and edit it (Step A3). */
 @Component({
   selector: 'app-profile-page',
-  imports: [ReactiveFormsModule, ButtonDirective, InputText, Select, Textarea],
+  imports: [ReactiveFormsModule, ButtonDirective, InputText, NumericEntry, Select, Textarea],
   templateUrl: './profile-page.html',
   styleUrl: './profile-page.css',
 })

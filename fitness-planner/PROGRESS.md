@@ -14,6 +14,8 @@ Agents: read this at `/start`, update the step status as you finish each step, a
 
 **A3/A4/B4 UI update:** Profile and workout log fields and action buttons use PrimeNG 21. A styled calendar button opens the browser's file picker, and the existing 200 KB upload limit still applies. Page titles sit closer to the first section, and an empty Plan status takes up no space. All 81 frontend tests passed. The production build succeeded with a bundle-size warning.
 
+**A3/A4 input validation:** Numeric fields reject letters, signs, and exponent notation, and decimal fields allow a decimal point. The workout date field accepts the last five calendar years through today, inclusive. All 86 frontend tests passed. The production build succeeded with a bundle-size warning.
+
 ## Next up
 
 **If the API key is available — Workstream C, live checks in this order (ask before each; all cost money):**
@@ -122,6 +124,7 @@ Each is addressed to a person or workstream. Ask at `/start` when that person or
 
 | Date | Decision | Decided by |
 |---|---|---|
+| 2026-11-29 | The workout-log form accepts dates from five calendar years before the user's local date through today. A leap-day cutoff uses February 28 when the earlier year is not a leap year. | Ethan |
 | 2026-11-29 | A usage-log write failure returns a handled model error through the existing 502 response. The wrapper signature and usage log format stay compatible. | Ethan |
 | 2026-11-29 | Use MIT-licensed PrimeNG 21.1.10 with Angular 21, TypeScript 5.9, Aura from PrimeUIX Themes 2.0.3 and PrimeIcons 7. The frontend tests and production bundle check found no PrimeUI license notice. | Human approval in Ethan |
 | 2026-11-26 | Open questions settled as the agent recommended: keep the `week_of` mismatch refusal; minimum session length 15 minutes (`plan_checks.MIN_SESSION_MINUTES`, also in the prompt); retry call labelled `"plan_retry"` in the usage log; plain field names in "Finish your profile first"; "1 day" wording fix; new optional eval rule `notes_exclude` (no calorie or weight-loss targets) on `plan-06` and `safety-03` | Ben |

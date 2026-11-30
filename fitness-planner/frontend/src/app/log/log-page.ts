@@ -14,6 +14,7 @@ import { InputText } from 'primeng/inputtext';
 import { Subject, catchError, forkJoin, map, of, startWith, switchMap } from 'rxjs';
 import { LogEntry, PersonalBest } from '../core/api.types';
 import { errorText } from '../core/error-text';
+import { NumericEntry } from '../core/numeric-entry';
 import { LogService } from './log.service';
 
 /** Same limits as in backend/app/workout_log.py. */
@@ -26,6 +27,24 @@ export function today(now: Date = new Date()): string {
   const month = String(now.getMonth() + 1).padStart(2, '0');
   const day = String(now.getDate()).padStart(2, '0');
   return `${now.getFullYear()}-${month}-${day}`;
+}
+
+/** The last five calendar years, including both endpoints. */
+export function workoutDateRange(now: Date = new Date()): { min: string; max: string } {
+  const startYear = now.getFullYear() - 5;
+  const month = now.getMonth();
+  const lastDay = new Date(startYear, month + 1, 0).getDate();
+  const start = new Date(startYear, month, Math.min(now.getDate(), lastDay));
+  return { min: today(start), max: today(now) };
+}
+
+function workoutDate(control: AbstractControl): ValidationErrors | null {
+  const value = control.value as string;
+  if (!value) return null;  // handled by required
+  const { min, max } = workoutDateRange();
+  return /^\d{4}-\d{2}-\d{2}$/.test(value) && value >= min && value <= max
+    ? null
+    : { dateRange: true };
 }
 
 /** A whole number from min to max (empty is handled by `required`). */
@@ -53,7 +72,7 @@ function exerciseName(control: AbstractControl): ValidationErrors | null {
 /** Workout log page: add entries, see them, and see personal bests (Step A4). */
 @Component({
   selector: 'app-log-page',
-  imports: [ReactiveFormsModule, ButtonDirective, InputText],
+  imports: [ReactiveFormsModule, ButtonDirective, InputText, NumericEntry],
   templateUrl: './log-page.html',
   styleUrl: './log-page.css',
 })
@@ -62,9 +81,10 @@ export class LogPage {
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly maxLength = MAX_EXERCISE_LENGTH;
+  protected readonly workoutDateRange = workoutDateRange;
 
   protected readonly form = new FormGroup({
-    date: new FormControl(today(), { nonNullable: true, validators: Validators.required }),
+    date: new FormControl(today(), { nonNullable: true, validators: [Validators.required, workoutDate] }),
     exercise: new FormControl('', { nonNullable: true, validators: exerciseName }),
     sets: new FormControl<number | null>(null, [
       Validators.required,
@@ -121,6 +141,7 @@ export class LogPage {
     if (this.adding()) return;
     this.addMessage.set('');
     this.addError.set('');
+    this.form.controls.date.updateValueAndValidity({ emitEvent: false });
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       this.addError.set('Please fix the highlighted fields first.');

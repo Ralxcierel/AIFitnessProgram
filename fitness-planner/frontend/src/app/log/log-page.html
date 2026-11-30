@@ -4,18 +4,21 @@
   <section class="add" aria-labelledby="add-title">
     <h2 id="add-title">Log an exercise</h2>
     <form [formGroup]="form" (ngSubmit)="add()">
+      @let dates = workoutDateRange();
       <label for="date">Date</label>
       <input
         pInputText
         id="date"
         type="date"
         formControlName="date"
+        [attr.min]="dates.min"
+        [attr.max]="dates.max"
         [invalid]="showError('date')"
         [attr.aria-describedby]="errorId('date')"
         [attr.aria-invalid]="showError('date')"
       />
       @if (showError('date')) {
-        <small id="date-error" class="error">Pick a date.</small>
+        <small id="date-error" class="error">Pick a date from {{ dates.min }} through {{ dates.max }}.</small>
       }
 
       <label for="exercise">Exercise</label>
@@ -38,6 +41,8 @@
         pInputText
         id="sets"
         type="number"
+        inputmode="numeric"
+        numericEntry="integer"
         formControlName="sets"
         step="1"
         min="1"
@@ -55,6 +60,8 @@
         pInputText
         id="reps"
         type="number"
+        inputmode="numeric"
+        numericEntry="integer"
         formControlName="reps"
         step="1"
         min="1"
@@ -72,6 +79,8 @@
         pInputText
         id="weight_kg"
         type="number"
+        inputmode="decimal"
+        numericEntry="decimal"
         formControlName="weight_kg"
         step="0.5"
         min="0"
