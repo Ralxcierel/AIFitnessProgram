@@ -5,14 +5,75 @@
   align-items: start;
 }
 
-.upload-area {
-  padding: 1rem;
-  border: 1px solid var(--p-content-border-color, #ddd);
-  border-radius: var(--p-content-border-radius, 0.5rem);
+.upload-area .hint {
+  margin: 0 0 0.75rem;
 }
 
-.upload-area .hint {
+.calendar-toolbar,
+.calendar-actions,
+.calendar-file {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.calendar-toolbar {
+  flex: 1;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.calendar-actions button {
+  width: 2.5rem;
+  height: 2.5rem;
   margin: 0;
+  padding: 0;
+  justify-content: center;
+}
+
+.calendar-size {
+  display: grid;
+  gap: 0.25rem;
+  min-inline-size: 8rem;
+  text-align: end;
+  font-size: 0.875rem;
+  color: var(--p-text-muted-color, #555);
+}
+
+.calendar-size p-progressbar {
+  block-size: 0.375rem;
+}
+
+.calendar-drop {
+  display: grid;
+  justify-items: center;
+  gap: 0.75rem;
+  padding: 1rem;
+  border: 1px dashed var(--p-content-border-color, #ddd);
+  border-radius: var(--p-content-border-radius, 0.5rem);
+  color: var(--p-text-muted-color, #555);
+  text-align: center;
+}
+
+.calendar-drop .pi {
+  display: grid;
+  place-items: center;
+  inline-size: 3rem;
+  block-size: 3rem;
+  border: 1px solid var(--p-content-border-color, #ddd);
+  border-radius: 50%;
+  font-size: 1.25rem;
+}
+
+.calendar-drop p,
+.calendar-file p {
+  margin: 0;
+}
+
+.calendar-file {
+  padding: 0.5rem;
+  overflow-wrap: anywhere;
 }
 
 button {

@@ -16,6 +16,8 @@ Agents: read this at `/start`, update the step status as you finish each step, a
 
 **A3/A4 input validation:** Numeric fields reject letters, signs, and exponent notation, and decimal fields allow a decimal point. The workout date field accepts the last five calendar years through today, inclusive. All 86 frontend tests passed. The production build succeeded with a bundle-size warning.
 
+**B4 calendar chooser:** PrimeNG 21 FileUpload uses an advanced template with a drop zone, file preview, size meter, and Choose, Upload, and Clear controls. The existing calendar service runs after Upload, with one `.ics` file up to 200 KB. All 89 frontend tests passed. The production build succeeded with a bundle-size warning.
+
 ## Next up
 
 **If the API key is available — Workstream C, live checks in this order (ask before each; all cost money):**

@@ -6,31 +6,109 @@
 <div class="panels">
   <section aria-labelledby="upload-title">
     <h2 id="upload-title">1. Upload your calendar</h2>
-    <div class="upload-area">
+    <div class="upload-area" (dragover)="$event.preventDefault()" (drop)="$event.preventDefault()">
       <p class="hint" id="calendar-hint">
         An .ics file (up to 200 KB). Only your free times are used; event names are never saved.
       </p>
-      <input
-        #calendarInput
-        id="calendar"
-        type="file"
+      @let busy = uploading() || planning();
+      <p-fileupload
+        #calendarUpload
+        mode="advanced"
+        customUpload
         accept=".ics,text/calendar"
-        hidden
-        [disabled]="uploading() || planning()"
-        (change)="upload($event)"
-      />
-      <button
-        pButton
-        id="choose-calendar"
-        type="button"
-        severity="secondary"
-        aria-describedby="calendar-hint"
-        [disabled]="uploading() || planning()"
-        (click)="calendarInput.click()"
+        [maxFileSize]="maxIcsBytes"
+        [invalidFileSizeMessageSummary]="icsTooLarge"
+        invalidFileSizeMessageDetail=""
+        [disabled]="busy"
+        (onSelect)="selectCalendar($event)"
+        (onClear)="calendarQueued.set(false)"
+        (uploadHandler)="upload($event.files[0]); calendarUpload.clear()"
       >
-        <span class="pi pi-upload" aria-hidden="true"></span>
-        Choose calendar file
-      </button>
+        <ng-template
+          #header
+          let-files
+          let-choose="chooseCallback"
+          let-upload="uploadCallback"
+          let-clear="clearCallback"
+        >
+          @let size = files?.[0]?.size ?? 0;
+          <div class="calendar-toolbar">
+            <div class="calendar-actions">
+              <button
+                pButton
+                id="choose-calendar"
+                type="button"
+                [rounded]="true"
+                [outlined]="true"
+                severity="secondary"
+                aria-label="Choose calendar file"
+                aria-describedby="calendar-hint"
+                title="Choose calendar file"
+                [disabled]="busy"
+                (click)="choose()"
+              >
+                <span class="pi pi-calendar-plus" aria-hidden="true"></span>
+              </button>
+              <button
+                pButton
+                id="upload-calendar"
+                type="button"
+                [rounded]="true"
+                [outlined]="true"
+                severity="success"
+                aria-label="Upload calendar"
+                title="Upload calendar"
+                [disabled]="busy || !files?.length"
+                (click)="upload()"
+              >
+                <span class="pi pi-cloud-upload" aria-hidden="true"></span>
+              </button>
+              <button
+                pButton
+                id="clear-calendar"
+                type="button"
+                [rounded]="true"
+                [outlined]="true"
+                severity="danger"
+                aria-label="Clear selected calendar"
+                title="Clear selected calendar"
+                [disabled]="busy || !files?.length"
+                (click)="clear()"
+              >
+                <span class="pi pi-times" aria-hidden="true"></span>
+              </button>
+            </div>
+            <div class="calendar-size">
+              <span>{{ calendarSize(size) }} / 200 KB</span>
+              <p-progressbar
+                aria-label="Selected file size as a percentage of the limit"
+                [value]="(size / maxIcsBytes) * 100"
+                [showValue]="false"
+              />
+            </div>
+          </div>
+        </ng-template>
+        <ng-template #content let-files let-messages="messages">
+          @for (message of messages; track $index) {
+            <p class="error" role="alert">{{ message.text }}</p>
+          }
+          @if (files?.[0]; as file) {
+            <div class="calendar-file">
+              <span class="pi pi-file" aria-hidden="true"></span>
+              <div>
+                <strong>{{ file.name }}</strong>
+                <p>{{ calendarSize(file.size) }} · Ready to upload</p>
+              </div>
+            </div>
+          }
+        </ng-template>
+        <ng-template #empty>
+          <div class="calendar-drop">
+            <span class="pi pi-cloud-upload" aria-hidden="true"></span>
+            <p>Drag an .ics file here or choose a file above.</p>
+          </div>
+        </ng-template>
+      </p-fileupload>
       @if (uploadError()) {
         <p class="error" role="alert">{{ uploadError() }}</p>
       }
@@ -46,7 +124,14 @@
 
     <h2>2. Make your plan</h2>
     <p class="hint">Uses your saved profile and the last calendar you uploaded.</p>
-    <button pButton id="make-plan"  severity="secondary" type="button" (click)="makePlan()" [disabled]="planning() || uploading()">
+    <button
+      pButton
+      id="make-plan"
+      severity="secondary"
+      type="button"
+      (click)="makePlan()"
+      [disabled]="planning() || uploading() || calendarQueued()"
+    >
       Make my plan
     </button>
     @if (planError()) {

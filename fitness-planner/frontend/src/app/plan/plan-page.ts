@@ -2,6 +2,9 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ButtonDirective } from 'primeng/button';
+import { FileUpload } from 'primeng/fileupload';
+import { ProgressBar } from 'primeng/progressbar';
+import type { FileSelectEvent } from 'primeng/types/fileupload';
 import { FreeSlot, WeeklyPlan } from '../core/api.types';
 import { errorText } from '../core/error-text';
 import { PlanService } from './plan.service';
@@ -65,7 +68,7 @@ export function slotsByDay(slots: FreeSlot[]): SlotDay[] {
 
 /** Plan page: upload a calendar, make a weekly plan, see it (Step B4). */
 @Component({
-  imports: [ButtonDirective],
+  imports: [ButtonDirective, FileUpload, ProgressBar],
   selector: 'app-plan-page',
   templateUrl: './plan-page.html',
   styleUrl: './plan-page.css',
@@ -76,6 +79,8 @@ export class PlanPage {
 
   protected readonly dayLabel = dayLabel;
   protected readonly timeRange = timeRange;
+  protected readonly maxIcsBytes = MAX_ICS_BYTES;
+  protected readonly icsTooLarge = ICS_TOO_LARGE;
 
   /** Free slots from an upload on this visit; null until then. */
   protected readonly slots = signal<FreeSlot[] | null>(null);
@@ -85,6 +90,7 @@ export class PlanPage {
   protected readonly loading = signal(true);
   protected readonly loadError = signal('');
   protected readonly uploading = signal(false);
+  protected readonly calendarQueued = signal(false);
   protected readonly uploadError = signal('');
   protected readonly planning = signal(false);
   protected readonly planError = signal('');
@@ -98,6 +104,7 @@ export class PlanPage {
   protected readonly statusText = computed(() => {
     if (this.uploading()) return 'Reading your calendar…';
     if (this.planning()) return 'Making your plan… this can take up to a minute.';
+    if (this.calendarQueued()) return 'Calendar ready to upload.';
     if (this.loading()) return 'Loading your plan…';
     return this.result();
   });
@@ -124,11 +131,18 @@ export class PlanPage {
       });
   }
 
-  protected upload(event: Event): void {
-    const input = event.target as HTMLInputElement;
-    const file = input.files?.[0];
-    // Clear the field so picking the same (edited) file again fires `change`.
-    input.value = '';
+  protected selectCalendar(event: FileSelectEvent): void {
+    if (!event.files.length || this.uploading() || this.planning()) return;
+    this.uploadError.set('');
+    this.result.set('');
+    this.calendarQueued.set(event.currentFiles.length > 0);
+  }
+
+  protected calendarSize(bytes: number): string {
+    return bytes < 1024 ? `${bytes} B` : `${(bytes / 1024).toFixed(1)} KB`;
+  }
+
+  protected upload(file: File | undefined): void {
     if (!file || this.uploading() || this.planning()) return;
     this.uploadError.set('');
     this.result.set('');
@@ -158,7 +172,7 @@ export class PlanPage {
   }
 
   protected makePlan(): void {
-    if (this.planning() || this.uploading()) return;
+    if (this.planning() || this.uploading() || this.calendarQueued()) return;
     this.startAction();
     this.planError.set('');
     this.result.set('');

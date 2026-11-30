@@ -76,14 +76,24 @@ describe('PlanPage', () => {
     await fixture.whenStable();
     return page().textContent ?? '';
   };
-  const fileInput = (): HTMLInputElement => page().querySelector('#calendar') as HTMLInputElement;
+  const fileInput = (): HTMLInputElement =>
+    page().querySelector('p-fileupload input[type="file"]') as HTMLInputElement;
   const chooseButton = (): HTMLButtonElement =>
     page().querySelector('#choose-calendar') as HTMLButtonElement;
+  const uploadButton = (): HTMLButtonElement =>
+    page().querySelector('#upload-calendar') as HTMLButtonElement;
+  const clearButton = (): HTMLButtonElement =>
+    page().querySelector('#clear-calendar') as HTMLButtonElement;
   const makeButton = (): HTMLButtonElement =>
     page().querySelector('#make-plan') as HTMLButtonElement;
   const chooseFile = (file: File): void => {
     Object.defineProperty(fileInput(), 'files', { value: [file], configurable: true });
     fileInput().dispatchEvent(new Event('change'));
+  };
+  const chooseAndUpload = async (file: File): Promise<void> => {
+    chooseFile(file);
+    await fixture.whenStable();
+    uploadButton().click();
   };
   const status = (): string =>
     page().querySelector('[role="status"]')?.textContent?.trim() ?? 'MISSING';
@@ -117,11 +127,50 @@ describe('PlanPage', () => {
 
   afterEach(() => http.verify());
 
-  it('opens the native calendar picker from the styled upload button', async () => {
+  it('opens the native calendar picker from PrimeNG FileUpload', async () => {
     await answerLoad(null);
     const openPicker = vi.spyOn(fileInput(), 'click').mockImplementation(() => {});
+    expect(chooseButton().getAttribute('aria-describedby')).toBe('calendar-hint');
     chooseButton().click();
     expect(openPicker).toHaveBeenCalledOnce();
+  });
+
+  it('stages a dropped calendar and waits for Upload before sending it', async () => {
+    await answerLoad(null);
+    expect(uploadButton().disabled).toBe(true);
+    expect(await text()).toContain('Drag an .ics file here');
+    const event = new Event('drop', { bubbles: true, cancelable: true });
+    Object.defineProperty(event, 'dataTransfer', { value: { files: [icsFile()] } });
+    page().querySelector('.p-fileupload-content')!.dispatchEvent(event);
+    await fixture.whenStable();
+
+    expect(event.defaultPrevented).toBe(true);
+    expect(page().querySelector('.calendar-file')?.textContent).toContain('week.ics');
+    expect(page().querySelector('.calendar-size')?.textContent).toContain('20 B / 200 KB');
+    expect(uploadButton().disabled).toBe(false);
+    expect(makeButton().disabled).toBe(true);
+    http.expectNone('/api/calendar');
+    http.expectNone('/api/plan');
+
+    uploadButton().click();
+    http.expectOne('/api/calendar').flush({ free_slots: SLOTS });
+    await fixture.whenStable();
+    expect(status()).toBe('Found 3 free times on 2 days.');
+    expect(makeButton().disabled).toBe(false);
+  });
+
+  it('clears a staged calendar without uploading it or removing the current plan', async () => {
+    await answerLoad(PLAN);
+    chooseFile(icsFile());
+    await fixture.whenStable();
+    expect(clearButton().disabled).toBe(false);
+    clearButton().click();
+    const shown = await text();
+    expect(shown).not.toContain('week.ics');
+    expect(shown).toContain('Your week of Mon 23 Nov');
+    expect(uploadButton().disabled).toBe(true);
+    expect(makeButton().disabled).toBe(false);
+    http.expectNone('/api/calendar');
   });
 
   it('says there is no plan yet when the back end has none', async () => {
@@ -160,7 +209,7 @@ describe('PlanPage', () => {
 
   it('uploads a calendar and lists the free times by day', async () => {
     await answerLoad(null);
-    chooseFile(icsFile());
+    await chooseAndUpload(icsFile());
     expect(await text()).toContain('Reading your calendar…');
     const request = http.expectOne('/api/calendar');
     expect((request.request.body as FormData).get('file')).toBeInstanceOf(File);
@@ -173,7 +222,7 @@ describe('PlanPage', () => {
 
   it('says so when the calendar has no free time', async () => {
     await answerLoad(null);
-    chooseFile(icsFile());
+    await chooseAndUpload(icsFile());
     http.expectOne('/api/calendar').flush({ free_slots: [] });
     expect(await text()).toContain('No free time of 45 minutes or more was found this week.');
   });
@@ -182,12 +231,28 @@ describe('PlanPage', () => {
     await answerLoad(null);
     chooseFile(icsFile(MAX_ICS_BYTES + 1));
     expect(await text()).toContain(ICS_TOO_LARGE);
+    expect(uploadButton().disabled).toBe(true);
     http.expectNone('/api/calendar');
+  });
+
+  it('refuses a non-calendar file and accepts .ics files without a MIME type', async () => {
+    await answerLoad(null);
+    chooseFile(icsFile(MAX_ICS_BYTES + 1));
+    expect(await text()).toContain(ICS_TOO_LARGE);
+    chooseFile(new File(['data'], 'example.txt', { type: 'text/plain' }));
+    const rejected = await text();
+    expect(rejected).toContain('Invalid file type');
+    expect(rejected).not.toContain(ICS_TOO_LARGE);
+    http.expectNone('/api/calendar');
+
+    await chooseAndUpload(new File(['data'], 'week.ics'));
+    http.expectOne('/api/calendar').flush({ free_slots: [] });
+    expect(await text()).not.toContain('Invalid file type');
   });
 
   it('uploads a file of exactly 200 KB', async () => {
     await answerLoad(null);
-    chooseFile(icsFile(MAX_ICS_BYTES));
+    await chooseAndUpload(icsFile(MAX_ICS_BYTES));
     http.expectOne('/api/calendar').flush({ free_slots: [] });
     await fixture.whenStable();
     expect(alerts()).toEqual([]);
@@ -201,6 +266,9 @@ describe('PlanPage', () => {
     expect(status()).toBe('');
     chooseFile(icsFile());
     await fixture.whenStable();
+    expect(status()).toBe('Calendar ready to upload.');
+    uploadButton().click();
+    await fixture.whenStable();
     expect(page().querySelector('[role="status"]')).toBe(line);
     expect(status()).toBe('Reading your calendar…');
     http.expectOne('/api/calendar').flush({ free_slots: SLOTS });
@@ -211,26 +279,32 @@ describe('PlanPage', () => {
 
   it('clears the file field after each upload so the same file can be picked again', async () => {
     await answerLoad(null);
-    const cleared: string[] = [];
+    const selected = icsFile();
+    let inputValue = '';
     Object.defineProperty(fileInput(), 'value', {
       configurable: true,
-      get: () => '',
-      set: (value: string) => cleared.push(value),
+      get: () => inputValue,
+      set: (value: string) => (inputValue = value),
     });
-    chooseFile(icsFile());
+    inputValue = selected.name;
+    await chooseAndUpload(selected);
+    expect(fileInput().value).toBe('');
     http.expectOne('/api/calendar').flush({ free_slots: SLOTS });
-    chooseFile(icsFile());
+    inputValue = selected.name;
+    await chooseAndUpload(selected);
+    expect(fileInput().value).toBe('');
     http
       .expectOne('/api/calendar')
       .flush({ error: 'Invalid .ics file', detail: null }, { status: 400, statusText: 'Bad Request' });
+    inputValue = selected.name;
     chooseFile(icsFile(MAX_ICS_BYTES + 1));
     await fixture.whenStable();
-    expect(cleared).toEqual(['', '', '']);
+    expect(fileInput().value).toBe('');
   });
 
   it('a failed upload keeps the plan on screen', async () => {
     await answerLoad(PLAN);
-    chooseFile(icsFile());
+    await chooseAndUpload(icsFile());
     http
       .expectOne('/api/calendar')
       .flush({ error: 'Invalid .ics file', detail: null }, { status: 400, statusText: 'Bad Request' });
@@ -241,19 +315,21 @@ describe('PlanPage', () => {
 
   it('turns off "Make my plan" while a calendar uploads', async () => {
     await answerLoad(null);
-    chooseFile(icsFile());
+    await chooseAndUpload(icsFile());
     await fixture.whenStable();
     expect(makeButton().disabled).toBe(true);
+    expect(chooseButton().disabled).toBe(true);
     expect(fileInput().disabled).toBe(true);
     http.expectOne('/api/calendar').flush({ free_slots: SLOTS });
     await fixture.whenStable();
     expect(makeButton().disabled).toBe(false);
+    expect(chooseButton().disabled).toBe(false);
     expect(fileInput().disabled).toBe(false);
   });
 
   it('shows the error for an unreadable file', async () => {
     await answerLoad(null);
-    chooseFile(icsFile());
+    await chooseAndUpload(icsFile());
     http
       .expectOne('/api/calendar')
       .flush({ error: 'Invalid .ics file', detail: null }, { status: 400, statusText: 'Bad Request' });
@@ -262,7 +338,7 @@ describe('PlanPage', () => {
 
   it('a new upload clears the plan on screen', async () => {
     await answerLoad(PLAN);
-    chooseFile(icsFile());
+    await chooseAndUpload(icsFile());
     http.expectOne('/api/calendar').flush({ free_slots: SLOTS });
     const shown = await text();
     expect(shown).not.toContain('Your week of');
@@ -271,7 +347,8 @@ describe('PlanPage', () => {
 
   it('a slow first load does not bring back the old plan after an upload', async () => {
     const load = http.expectOne('/api/plan/current');
-    chooseFile(icsFile());
+    await fixture.whenStable();
+    await chooseAndUpload(icsFile());
     http.expectOne('/api/calendar').flush({ free_slots: SLOTS });
     load.flush(PLAN);
     expect(await text()).not.toContain('Your week of');
@@ -294,6 +371,7 @@ describe('PlanPage', () => {
     makeButton().click();
     expect(await text()).toContain('Making your plan…');
     expect(makeButton().disabled).toBe(true);
+    expect(chooseButton().disabled).toBe(true);
     expect(fileInput().disabled).toBe(true);
     const request = http.expectOne('/api/plan');
     expect(request.request.method).toBe('POST');
