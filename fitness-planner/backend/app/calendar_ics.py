@@ -8,7 +8,9 @@ Course rules: Only free time slots reach the LLM — event titles, summaries,
 and descriptions are explicitly stripped and never returned.
 """
 
+from bisect import bisect_right
 from collections.abc import Iterator
+from dataclasses import dataclass, replace
 from datetime import date, datetime, time, timedelta, timezone
 
 import icalendar
@@ -40,11 +42,12 @@ def _event_dates(
 
 
 def _rule_starts(
-    event: icalendar.Event, start: datetime, window_end: datetime
+    event: icalendar.Event, start: datetime, window_end: datetime, advance: timedelta
 ) -> Iterator[datetime]:
     """Expand recurrence rules through the end of the requested window."""
     rules = event.get("RRULE", [])
     stop = window_end.astimezone(start.tzinfo) if start.tzinfo else window_end
+    stop += advance
     for rule in rules if isinstance(rules, list) else [rules]:
         if start >= stop:
             continue
@@ -67,62 +70,141 @@ def _occurrence_end(
     return start + duration
 
 
+def _interval_duration(start: datetime, end: datetime) -> tuple[timedelta, bool]:
+    if start.tzinfo is not None and end.tzinfo is not None:
+        return end.astimezone(timezone.utc) - start.astimezone(timezone.utc), True
+    return end - start, False
+
+
+def _event_duration(
+    event: icalendar.Event, original_start: datetime | date
+) -> tuple[timedelta, bool]:
+    """Return the event's length and whether it is measured in elapsed time."""
+    if event.get("DTEND") is not None:
+        start = _event_datetime(original_start)
+        end = _event_datetime(event.decoded("DTEND"))
+        return _interval_duration(start, end)
+    if event.get("DURATION") is not None:
+        return event.decoded("DURATION"), False
+    return (timedelta(hours=1) if isinstance(original_start, datetime) else timedelta(days=1)), False
+
+
+@dataclass(frozen=True)
+class _RangeEdit:
+    anchor: datetime
+    shift: timedelta
+    duration: tuple[timedelta, bool] | None
+    cancelled: bool = False
+
+
+def _range_edit(event: icalendar.Event, series_start: datetime) -> _RangeEdit:
+    """The change from the original occurrence, measured on the series' clock."""
+    original = _event_datetime(event.decoded("RECURRENCE-ID"))
+    anchor = _local_datetime(original)
+    if event.get("STATUS") == "CANCELLED":
+        return _RangeEdit(anchor, timedelta(0), None, cancelled=True)
+    if event.get("DTSTART") is None:
+        raise ValueError("A calendar range edit requires a start time.")
+    original_start = event.decoded("DTSTART")
+    adjusted = _event_datetime(original_start)
+    if series_start.tzinfo is not None and original.tzinfo is not None and adjusted.tzinfo is not None:
+        original = original.astimezone(series_start.tzinfo)
+        adjusted = adjusted.astimezone(series_start.tzinfo)
+    return _RangeEdit(anchor, adjusted - original, _event_duration(event, original_start))
+
+
+def _range_edits(
+    events: list[icalendar.Event],
+    start: datetime,
+    duration: tuple[timedelta, bool],
+    added_dates: dict[datetime, tuple[timedelta, bool]],
+) -> list[_RangeEdit]:
+    dates_by_anchor = {_local_datetime(day): length for day, length in added_dates.items()}
+    edits = sorted((_range_edit(event, start) for event in events), key=lambda edit: edit.anchor)
+    duration_override = None
+    effective_edits = []
+    for edit in edits:
+        if edit.cancelled:
+            effective_edits.append(edit)
+            continue
+        original_duration = duration_override or dates_by_anchor.get(edit.anchor, duration)
+        # An end time and an explicit DURATION can express the same length.
+        if edit.duration is not None and edit.duration[0] != original_duration[0]:
+            duration_override = edit.duration
+        # A start-only move preserves the duration of individual occurrences.
+        effective_edits.append(replace(edit, duration=duration_override))
+    return effective_edits
+
+
 def _busy_intervals(
     calendar: icalendar.Calendar, window_start: datetime, window_end: datetime
 ) -> Iterator[tuple[datetime, datetime]]:
     events = calendar.walk("VEVENT")
     replacements: dict[str, set[datetime]] = {}
+    ranged: dict[str, list[icalendar.Event]] = {}
     for event in events:
         recurrence_id = event.get("RECURRENCE-ID")
         if recurrence_id is not None:
+            uid = str(event.get("UID", ""))
             original = _local_datetime(_event_datetime(recurrence_id.dt))
-            replacements.setdefault(str(event.get("UID", "")), set()).add(original)
+            replacements.setdefault(uid, set()).add(original)
+            if str(recurrence_id.params.get("RANGE", "")).upper() == "THISANDFUTURE":
+                ranged.setdefault(uid, []).append(event)
 
     for event in events:
         if event.get("DTSTART") is None or event.get("STATUS") == "CANCELLED":
             continue
         original_start = event.decoded("DTSTART")
         start = _event_datetime(original_start)
-        exact_duration = False
-        if event.get("DTEND") is not None:
-            end = _event_datetime(event.decoded("DTEND"))
-            exact_duration = start.tzinfo is not None and end.tzinfo is not None
-            if exact_duration:
-                duration = end.astimezone(timezone.utc) - start.astimezone(timezone.utc)
+        duration = _event_duration(event, original_start)
+
+        added_dates: dict[datetime, tuple[timedelta, bool]] = {}
+        for value in _event_dates(event, "RDATE"):
+            if isinstance(value, tuple):
+                period_start, period_end = value
+                added_dates[period_start] = (
+                    (period_end, False)
+                    if isinstance(period_end, timedelta)
+                    else _interval_duration(period_start, period_end)
+                )
             else:
-                duration = end - start
-        elif event.get("DURATION") is not None:
-            duration = event.decoded("DURATION")
-        else:
-            duration = timedelta(hours=1) if isinstance(original_start, datetime) else timedelta(days=1)
+                added_dates[_event_datetime(value)] = duration
 
         excluded = {
             _local_datetime(_event_datetime(value)) for value in _event_dates(event, "EXDATE")
         }
+        range_edits: list[_RangeEdit] = []
         if event.get("RECURRENCE-ID") is None:
-            excluded.update(replacements.get(str(event.get("UID", "")), ()))
+            uid = str(event.get("UID", ""))
+            excluded.update(replacements.get(uid, ()))
+            if uid in ranged:
+                range_edits = _range_edits(ranged[uid], start, duration, added_dates)
+        anchors = [edit.anchor for edit in range_edits]
+        # An occurrence shifted earlier might start outside the window in the original series.
+        advance = -min((timedelta(0), *(edit.shift for edit in range_edits)))
 
-        occurrences = {start: _occurrence_end(start, duration, exact_duration)}
-        for occurrence in _rule_starts(event, start, window_end):
-            end = _occurrence_end(occurrence, duration, exact_duration)
-            if _local_datetime(end) > window_start:
-                occurrences[occurrence] = end
-        for value in _event_dates(event, "RDATE"):
-            if isinstance(value, tuple):
-                period_start, period_end = value
-                occurrences[period_start] = (
-                    period_start + period_end if isinstance(period_end, timedelta) else period_end
-                )
-            else:
-                occurrence = _event_datetime(value)
-                occurrences[occurrence] = _occurrence_end(occurrence, duration, exact_duration)
+        occurrences = {start: duration}
+        for occurrence in _rule_starts(event, start, window_end, advance):
+            if range_edits or _local_datetime(_occurrence_end(occurrence, *duration)) > window_start:
+                occurrences[occurrence] = duration
+        occurrences.update(added_dates)
 
-        for occurrence, end in occurrences.items():
+        for occurrence, length in occurrences.items():
             busy_start = _local_datetime(occurrence)
-            busy_end = _local_datetime(end)
-            if busy_start not in excluded and busy_start < busy_end:
-                if busy_end > window_start and busy_start < window_end:
-                    yield busy_start, busy_end
+            if busy_start in excluded:
+                continue
+            # The latest range edit is selected by the original recurrence ID.
+            index = bisect_right(anchors, busy_start) - 1
+            if index >= 0:
+                edit = range_edits[index]
+                if edit.cancelled:
+                    continue
+                occurrence += edit.shift
+                length = edit.duration or length
+                busy_start = _local_datetime(occurrence)
+            busy_end = _local_datetime(_occurrence_end(occurrence, *length))
+            if busy_start < busy_end and busy_end > window_start and busy_start < window_end:
+                yield busy_start, busy_end
 
 
 def _merge_intervals(intervals: list[tuple[datetime, datetime]]) -> list[tuple[datetime, datetime]]:

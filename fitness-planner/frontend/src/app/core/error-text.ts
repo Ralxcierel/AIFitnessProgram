@@ -3,8 +3,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 /**
  * Readable message for a failed request; never repeats what the user typed.
  *
- * Shows the back end's `{error, detail}` body when there is one. The profile and
- * log pages still have their own copy of this (workstream A may switch later).
+ * Shows the back end's `{error, detail}` body when there is one.
  */
 export function errorText(err: unknown): string {
   if (err instanceof HttpErrorResponse) {

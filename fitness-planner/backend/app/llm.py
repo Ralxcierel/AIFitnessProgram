@@ -79,12 +79,17 @@ def call_model(
             text_format=response_model,
             store=False,  # profiles can hold health data
         )
-        tokens_in, tokens_out = _token_counts(raw.http_response.json())
-        response = raw.parse()
-        if response.status == "completed":
-            result = response.output_parsed
-        if result is None:
-            error = f"Model gave no usable output (status: {response.status})"
+        body = raw.http_response.json()
+        tokens_in, tokens_out = _token_counts(body)
+        if isinstance(body, dict) and body.get("status") == "incomplete":
+            # An incomplete response may contain JSON cut off mid-field.
+            error = "Model gave no usable output (status: incomplete)"
+        else:
+            response = raw.parse()
+            if response.status == "completed":
+                result = response.output_parsed
+            if result is None:
+                error = f"Model gave no usable output (status: {response.status})"
     except ValidationError:
         error = f"Model output did not match {response_model.__name__}"
     except openai.APIError as err:
@@ -183,9 +188,12 @@ def _log_usage(
         "cached": cached,
         "valid": valid,
     }
-    USAGE_LOG.parent.mkdir(parents=True, exist_ok=True)
-    with open(USAGE_LOG, "a", encoding="utf-8") as log:
-        log.write(json.dumps(entry) + "\n")
+    try:
+        USAGE_LOG.parent.mkdir(parents=True, exist_ok=True)
+        with open(USAGE_LOG, "a", encoding="utf-8") as log:
+            log.write(json.dumps(entry) + "\n")
+    except OSError:
+        raise LLMError("Could not write the model usage log.") from None
 
 
 def _cache_key(

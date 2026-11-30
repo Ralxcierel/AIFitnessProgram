@@ -252,3 +252,134 @@ END:VCALENDAR"""
     slots = find_free_slots(calendar, start_date=local_end.date(), days=2)
 
     assert any(slot.start == local_end for slot in slots)
+
+
+def test_range_edit_can_move_an_occurrence_from_after_the_window() -> None:
+    calendar = """BEGIN:VCALENDAR
+VERSION:2.0
+BEGIN:VEVENT
+UID:weekly
+DTSTART:20261116T180000
+DTEND:20261116T190000
+RRULE:FREQ=WEEKLY
+END:VEVENT
+BEGIN:VEVENT
+UID:weekly
+RECURRENCE-ID;RANGE=THISANDFUTURE:20261123T180000
+DTSTART:20261122T090000
+DTEND:20261122T110000
+END:VEVENT
+END:VCALENDAR"""
+    slots = find_free_slots(calendar, start_date=date(2026, 11, 29), days=1)
+
+    assert [(slot.start.day, slot.start.hour, slot.end.hour) for slot in slots] == [
+        (29, 6, 9), (29, 11, 22),
+    ]
+
+
+def test_later_range_edits_and_single_overrides_use_the_original_series_dates() -> None:
+    calendar = """BEGIN:VCALENDAR
+VERSION:2.0
+BEGIN:VEVENT
+UID:daily
+DTSTART:20261123T180000
+DTEND:20261123T190000
+RRULE:FREQ=DAILY;COUNT=6
+END:VEVENT
+BEGIN:VEVENT
+UID:daily
+RECURRENCE-ID;RANGE=THISANDFUTURE:20261126T180000
+DTSTART:20261126T190000
+DTEND:20261126T200000
+END:VEVENT
+BEGIN:VEVENT
+UID:daily
+RECURRENCE-ID:20261125T180000
+DTSTART:20261125T120000
+DTEND:20261125T130000
+END:VEVENT
+BEGIN:VEVENT
+UID:daily
+RECURRENCE-ID;RANGE=THISANDFUTURE:20261124T180000
+DTSTART:20261124T090000
+DTEND:20261124T110000
+END:VEVENT
+END:VCALENDAR"""
+    slots = find_free_slots(calendar, start_date=date(2026, 11, 23), days=6)
+
+    assert [(slot.start.day, slot.start.hour, slot.end.hour) for slot in slots] == [
+        (23, 6, 18), (23, 19, 22),
+        (24, 6, 9), (24, 11, 22),
+        (25, 6, 12), (25, 13, 22),
+        (26, 6, 19), (26, 20, 22),
+        (27, 6, 19), (27, 20, 22),
+        (28, 6, 19), (28, 20, 22),
+    ]
+
+
+def test_range_cancellation_removes_the_current_and_following_events() -> None:
+    calendar = """BEGIN:VCALENDAR
+VERSION:2.0
+BEGIN:VEVENT
+UID:cancelled-series
+DTSTART;VALUE=DATE:20261123
+RRULE:FREQ=DAILY
+END:VEVENT
+BEGIN:VEVENT
+UID:cancelled-series
+RECURRENCE-ID;VALUE=DATE;RANGE=THISANDFUTURE:20261124
+STATUS:CANCELLED
+END:VEVENT
+END:VCALENDAR"""
+    slots = find_free_slots(calendar, start_date=date(2026, 11, 23), days=3)
+
+    assert [slot.start.day for slot in slots] == [24, 25]
+
+
+@pytest.mark.parametrize(("anchor_end", "next_end"), [(10, 12), (11, 11)])
+def test_range_edit_changes_period_duration_only_if_anchor_duration_changed(
+    anchor_end: int, next_end: int
+) -> None:
+    calendar = f"""BEGIN:VCALENDAR
+VERSION:2.0
+BEGIN:VEVENT
+UID:with-period
+DTSTART:20261123T080000
+DTEND:20261123T090000
+RRULE:FREQ=DAILY
+RDATE;VALUE=PERIOD:20261126T080000/20261126T110000
+END:VEVENT
+BEGIN:VEVENT
+UID:with-period
+RECURRENCE-ID;RANGE=THISANDFUTURE:20261124T080000
+DTSTART:20261124T090000
+DTEND:20261124T{anchor_end:02d}0000
+END:VEVENT
+END:VCALENDAR"""
+    slots = find_free_slots(calendar, start_date=date(2026, 11, 26), days=1)
+
+    assert [(slot.start.hour, slot.end.hour) for slot in slots] == [(6, 9), (next_end, 22)]
+
+
+def test_range_edit_preserves_period_when_same_length_uses_duration_property(
+    utc_calendar_clock: None,
+) -> None:
+    calendar = """BEGIN:VCALENDAR
+VERSION:2.0
+BEGIN:VEVENT
+UID:utc-period
+DTSTART:20261123T170000Z
+DTEND:20261123T180000Z
+RRULE:FREQ=DAILY
+RDATE;VALUE=PERIOD:20261126T170000Z/20261126T200000Z
+END:VEVENT
+BEGIN:VEVENT
+UID:utc-period
+RECURRENCE-ID;RANGE=THISANDFUTURE:20261124T170000Z
+DTSTART:20261124T180000Z
+DURATION:PT1H
+END:VEVENT
+END:VCALENDAR"""
+    slots = find_free_slots(calendar, start_date=date(2026, 11, 26), days=1)
+
+    assert [(slot.start.hour, slot.end.hour) for slot in slots] == [(6, 18), (21, 22)]

@@ -150,6 +150,29 @@ def test_incomplete_response_raises(api: FakeAPI) -> None:
     assert log_lines()[0]["valid"] is False
 
 
+def test_truncated_response_is_reported_as_incomplete_with_usage(api: FakeAPI) -> None:
+    api.body = {"status": "incomplete", "usage": {"input_tokens": 1000, "output_tokens": 50}}
+    api.output = '{"text": "partial'
+
+    with pytest.raises(llm.LLMError, match="status: incomplete"):
+        ask()
+
+    [entry] = log_lines()
+    assert (entry["input_tokens"], entry["output_tokens"], entry["valid"]) == (1000, 50, False)
+    assert entry["cost_usd"] == pytest.approx(0.0022)
+
+
+def test_unwritable_usage_log_raises_app_error(
+    api: FakeAPI, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.setattr(llm, "USAGE_LOG", tmp_path)  # a directory instead of a log file
+    with pytest.raises(llm.LLMError) as caught:
+        ask()
+    assert str(caught.value) == "Could not write the model usage log."
+    assert caught.value.__suppress_context__
+    assert len(api.calls) == 1
+
+
 def test_api_error_is_logged_without_its_message(api: FakeAPI) -> None:
     request = SimpleNamespace(headers={})
     api.error = openai.APIError("SECRET", request=request, body=None)

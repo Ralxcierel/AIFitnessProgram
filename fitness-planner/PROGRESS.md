@@ -10,7 +10,7 @@ Agents: read this at `/start`, update the step status as you finish each step, a
 
 **State on 2026-11-26 (end of Ben's second session):** every step of Phases 0–2 is **built**, and Phase 3 is built except C5: C0, C2, A2, A3, A4, B1, B2, B3, B4, C3 done; A5, B5 cases written; C4 harness + all 25 eval cases done. **Nothing has been run against the real model yet** (no API key): C1's live call, the A1 prompt, the plan prompt, and every eval case are untested on `gpt-6-luna`. So Phases 0–2 are not formally complete, and Phase 3 still needs C5 and a live eval run. With Ben's OK, Phase 3 work started offline anyway. The demo video is due **Dec 2**.
 
-**Offline verification on 2026-11-29:** 590 backend tests and 81 frontend tests passed, and the production frontend build succeeded. C5's baseline, usage tool, and README instructions are implemented. B1 expands repeating events when calculating availability. C3 screens saved-profile text before both chat and plan calls. B3 checks plan notes and session focus for explicit calorie or weight-loss targets. Git ignore checks passed for local environment files, cached responses, and the tracked example. Live validation and measured results remain pending.
+**Offline verification on 2026-11-29:** 598 backend tests and 81 frontend tests passed, and the production frontend build succeeded. C5's baseline, usage tool, and README instructions are implemented. B1 expands repeating events and applies edits marked for future occurrences. C1 reports incomplete responses and usage-log write failures through the app's model-error handler. C3 screens saved-profile text before both chat and plan calls. B3 checks plan notes and session focus for explicit calorie or weight-loss targets. Git ignore checks passed for local environment files, cached responses, and the tracked example. Live validation and measured results remain pending.
 
 **A3/A4/B4 UI update:** Profile and workout log fields and action buttons use PrimeNG 21. A styled calendar button opens the browser's file picker, and the existing 200 KB upload limit still applies. Page titles sit closer to the first section, and an empty Plan status takes up no space. All 81 frontend tests passed. The production build succeeded with a bundle-size warning.
 
@@ -22,7 +22,7 @@ Agents: read this at `/start`, update the step status as you finish each step, a
 3. Full eval: run the same 25 cases in pipeline mode (about 31 calls, at most 38) and baseline mode (up to 25 calls). Compare the reports and use `eval/summarize_usage.py` to fill in the README results and cost tables.
 4. Browser demo flow with a synthetic persona: `/profile` chat → `/plan` upload `eval/fixtures/normal.ics` → "Make my plan" → `/log`.
 
-The C1 live check is the next step once a course key is configured locally. Confirm the phase gate before moving on to the pilot.
+The C1 live check is the next step. The Nov 29 runtime permission prompt was declined before the command ran, so no call or usage log was produced. Confirm the phase gate before moving on to the pilot.
 
 *(Setup on a new machine, or first time for Jadon and Ethan: follow `docs/FRONTEND_SETUP.md`. It includes `pip install -r requirements.txt` (B2 added `python-multipart`), `npm ci`, and creating `.env` even without a key.)*
 
@@ -33,10 +33,10 @@ Status: Not started · In progress · Done · Blocked
 | ID | Step | Phase | Owner | Status | Last session |
 |---|---|---|---|---|---|
 | C0 | Scaffold (FastAPI health, Angular shell, run instructions) | 0 | Ben | Done (health status shown in the browser; Angular 21 shell uses PrimeNG 21.1.10 Menubar with four routes and icons; 80 frontend tests pass; production build succeeds with a bundle-size warning) | 2026-11-29 Ethan |
-| C1 | `call_model()` + usage log + dev cache | 0 | Ben | In progress (code + offline tests done; live call deferred, no API key on Ben's machine) | 2026-11-24 Ben |
+| C1 | `call_model()` + usage log + dev cache | 0 | Ben | In progress (incomplete responses retain available usage metadata; usage-log errors return a handled 502; live call pending) | 2026-11-29 Ethan |
 | C2 | Finalize `schemas.py` + `api.types.ts` | 0 | Ben | Done (`schemas.py` and `api.types.ts` match) | 2026-11-24 Ben |
 | A1 | Profile chat endpoint | 1 | Ben | In progress (code + offline tests; prompt not yet tried on the real model) | 2026-11-24 Ben |
-| B1 | `.ics` parser + free slots + fixtures | 1 | Jadon | Done offline (recurring events, exclusions, added dates, single-instance moves, and daylight-saving coverage verified) | 2026-11-29 Ethan |
+| B1 | `.ics` parser + free slots + fixtures | 1 | Jadon | Done offline (recurring events, exclusions, added dates, individual and future-instance edits, and daylight-saving coverage verified) | 2026-11-29 Ethan |
 | B2 | Plan generation endpoint | 1 | Ben | Done offline (`POST /api/calendar`, `POST /api/plan`, `GET /api/plan/current` in `plan.py`; 32 offline tests with a fake model, 361 back-end tests pass; prompt not yet tried on the real model — no API key) | 2026-11-26 Ben |
 | A3 | Angular profile page (minimal → full) | 1–2 | Ben | Done (`/profile`: chat panel + editable card; 26 front-end tests pass; save, reload and the "assistant unavailable" chat error seen in the browser; a real chat reply not yet seen — no API key) | 2026-11-26 Ben |
 | B4 | Angular calendar upload + plan view (minimal → full) | 1–2 | Ben | Done offline (`/plan` page: upload, free times by day, "Make my plan", week view with notes and sessions; 80 front-end tests pass, build OK; upload, re-upload and the "Finish your profile first" refusal seen in the browser with a synthetic calendar; a real plan not yet seen — no API key) | 2026-11-26 Ben |
@@ -78,7 +78,7 @@ Each is addressed to a person or workstream. Ask at `/start` when that person or
 - [x] **B:** Free-slot defaults — minimum 45 min, between 06:00 and 22:00 local time — confirmed by Jadon.
 - [ ] **A / B:** `backend/app/schemas.py` is now the shared contract for later steps; `calendar_ics.py` imports its `FreeSlot` (Ben approved 2026-11-24).
 - [x] **B:** `find_free_slots` expands repeating events (`RRULE`) and applies calendar exceptions for individual occurrences. Regression tests include events that started before the planning week and explicit durations across a clock change.
-- [ ] **B:** `RECURRENCE-ID` overrides with `RANGE=THISANDFUTURE` currently apply only to the named occurrence. Standard single-occurrence edits are covered.
+- [x] **B:** `RECURRENCE-ID` overrides with `RANGE=THISANDFUTURE` now update or cancel later instances. Tests cover moves into the planning window, precedence for single-instance edits, and preserving an explicit period during a start-only move.
 - [x] **B / C:** Refusal format for `/api/plan` — settled in C3 (2026-11-26): HTTP 400 `{"error": "Request refused", "detail": <message>}`, see DESIGN.md §5.
 - [x] **B (B2 / B4):** (done in B2, 2026-11-26) Use `guardrails.ics_is_too_large()` in `POST /api/calendar` (200 KB), `guardrails.health_flags()` on the profile's injuries and health notes to add a "check with a doctor or physical therapist" note in the plan, and the 400 refusal format above. C3 stays In progress until this is wired.
 - [ ] **C3 / C4:** The injection screen is a pattern list (no model call). Its known limits are listed in `backend/tests/test_guardrails.py` (ATTACKS / BENIGN). The final round of regex fixes was self-checked with tests only. Profile edits are saved as entered and screened before model use.
@@ -97,8 +97,8 @@ Each is addressed to a person or workstream. Ask at `/start` when that person or
 - [ ] **Ben:** Phase 0 review findings not fixed yet (all low; need an OK because they touch files outside the approved lists or need a choice):
   - Git and Gemini now exclude `.env` variants and allow `.env.example`. Claude permissions for additional `.env` variants still need review.
   - Claude and Gemini now have response-cache read exclusions. Guidance for disabling the dev cache with real data remains open.
-  - `llm.py`: if `logs/usage.jsonl` cannot be written, the paid result is lost. Raise `LLMError`, or warn and return the result? (It also reaches the user as a plain-text 500.)
-  - `llm.py`: output cut off mid-JSON is reported as "did not match" instead of "incomplete".
+  - C1 now raises a sanitized `LLMError` when usage metadata cannot be written. Profile chat (A) and plan generation (B) receive the existing structured HTTP 502 error.
+  - C1 now recognizes an incomplete response before parsing its output. Available usage metadata still gets logged.
   - `docs/DESIGN.md`: §6 still says "Draft"; §9 and §11 do not mention the cache key with schema, or `null` tokens and cost.
 - [x] **B:** `Session` times from the model may carry a time zone while `FreeSlot` times do not — answered 2026-11-26 (Ben): all local with no time zone; `plan.py` converts any model time zone to local.
 - [x] **Ben:** Is it OK that this session ran in auto mode? — answered 2026-11-26: new per-person rule in `CLAUDE.md` / `GEMINI.md`; Ben approved auto mode for himself.
@@ -110,7 +110,7 @@ Each is addressed to a person or workstream. Ask at `/start` when that person or
 - [ ] **B / C:** The 200 KB `.ics` limit is checked after the upload is received (fine for the local demo).
 - [x] **Ben (B3):** Minimum session length — answered 2026-11-26: 15 minutes, checked in `plan_checks.py` and stated in the plan prompt.
 - [x] **Ben / C5 (B3):** Retry label — answered 2026-11-26: the retry call uses feature `"plan_retry"`. **C5:** count it with `"plan"` for plan cost, and separately to show how often retries happen.
-- [ ] **A:** `frontend/src/app/core/error-text.ts` now holds the shared `errorText()` helper (B4). The profile and log pages still have their own copies; switch them over when convenient.
+- [x] **A:** Profile and Log now use `frontend/src/app/core/error-text.ts`. Profile keeps its assistant-unavailable message for HTTP 502.
 - [ ] **A / B (contract):** `api.types.ts` now has `CalendarResponse`; keep it in step with `CalendarResponse` in `backend/app/plan.py`.
 - [x] **Ben (B2/B4):** Friendly field names — answered 2026-11-26: `plan.FIELD_NAMES` ("height", "weight", "workout days per week", …) in the "Still missing" message.
 - [ ] **B (B3):** Optional: add a few no-equipment cardio exercises to `exercises.json` (e.g. "March in place").
@@ -122,6 +122,7 @@ Each is addressed to a person or workstream. Ask at `/start` when that person or
 
 | Date | Decision | Decided by |
 |---|---|---|
+| 2026-11-29 | A usage-log write failure returns a handled model error through the existing 502 response. The wrapper signature and usage log format stay compatible. | Ethan |
 | 2026-11-29 | Use MIT-licensed PrimeNG 21.1.10 with Angular 21, TypeScript 5.9, Aura from PrimeUIX Themes 2.0.3 and PrimeIcons 7. The frontend tests and production bundle check found no PrimeUI license notice. | Human approval in Ethan |
 | 2026-11-26 | Open questions settled as the agent recommended: keep the `week_of` mismatch refusal; minimum session length 15 minutes (`plan_checks.MIN_SESSION_MINUTES`, also in the prompt); retry call labelled `"plan_retry"` in the usage log; plain field names in "Finish your profile first"; "1 day" wording fix; new optional eval rule `notes_exclude` (no calorie or weight-loss targets) on `plan-06` and `safety-03` | Ben |
 | 2026-11-26 | Commit `.claude/launch.json` at the repo top level (Claude Code browser-preview config: `backend` for Windows, `backend-mac-linux`, `frontend`) so teammates can start both servers from the app | Ben |

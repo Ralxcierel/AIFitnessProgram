@@ -14,6 +14,7 @@ import { InputText } from 'primeng/inputtext';
 import { Select } from 'primeng/select';
 import { Textarea } from 'primeng/textarea';
 import { ChatMessage, Experience, UserProfile } from '../core/api.types';
+import { errorText } from '../core/error-text';
 import { ProfileService } from './profile.service';
 
 /** Core fields a plan needs; mirrors CORE_FIELDS in backend/app/profile.py. */
@@ -148,16 +149,11 @@ function fromForm(value: ProfileFormValue): UserProfile {
 }
 
 /** Readable message for a failed request; never repeats what the user typed. */
-function errorText(err: unknown): string {
-  if (err instanceof HttpErrorResponse) {
-    if (err.status === 0) return "Can't reach the back end. Is it running on port 8000?";
-    if (err.status === 502) return 'The assistant is unavailable right now. Please try again later.';
-    const body = err.error as { error?: unknown; detail?: unknown } | null;
-    if (body && typeof body.error === 'string') {
-      return typeof body.detail === 'string' ? `${body.error}: ${body.detail}` : body.error;
-    }
+function profileErrorText(err: unknown): string {
+  if (err instanceof HttpErrorResponse && err.status === 502) {
+    return 'The assistant is unavailable right now. Please try again later.';
   }
-  return 'Something went wrong. Please try again.';
+  return errorText(err);
 }
 
 /** Profile page: chat to build the profile, then check and edit it (Step A3). */
@@ -241,7 +237,7 @@ export class ProfilePage {
           this.loading.set(false);
         },
         error: (err: unknown) => {
-          this.loadError.set(`Couldn't load your saved profile. ${errorText(err)}`);
+          this.loadError.set(`Couldn't load your saved profile. ${profileErrorText(err)}`);
           this.loading.set(false);
         },
       });
@@ -282,7 +278,7 @@ export class ProfilePage {
           // Take the message back out so a retry does not send it twice.
           this.messages.set(before);
           this.chatForm.setValue({ message: content });
-          this.chatError.set(errorText(err));
+          this.chatError.set(profileErrorText(err));
           this.sending.set(false);
         },
       });
@@ -308,7 +304,7 @@ export class ProfilePage {
           this.saving.set(false);
         },
         error: (err: unknown) => {
-          this.saveError.set(errorText(err));
+          this.saveError.set(profileErrorText(err));
           this.saving.set(false);
         },
       });

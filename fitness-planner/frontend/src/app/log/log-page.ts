@@ -1,4 +1,3 @@
-import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
@@ -14,6 +13,7 @@ import { ButtonDirective } from 'primeng/button';
 import { InputText } from 'primeng/inputtext';
 import { Subject, catchError, forkJoin, map, of, startWith, switchMap } from 'rxjs';
 import { LogEntry, PersonalBest } from '../core/api.types';
+import { errorText } from '../core/error-text';
 import { LogService } from './log.service';
 
 /** Same limits as in backend/app/workout_log.py. */
@@ -48,18 +48,6 @@ function exerciseName(control: AbstractControl): ValidationErrors | null {
   const name = (control.value as string).trim();
   if (!name) return { required: true };
   return name.length <= MAX_EXERCISE_LENGTH ? null : { tooLong: true };
-}
-
-/** Readable message for a failed request; never repeats what the user typed. */
-function errorText(err: unknown): string {
-  if (err instanceof HttpErrorResponse) {
-    if (err.status === 0) return "Can't reach the back end. Is it running on port 8000?";
-    const body = err.error as { error?: unknown; detail?: unknown } | null;
-    if (body && typeof body.error === 'string') {
-      return typeof body.detail === 'string' ? `${body.error}: ${body.detail}` : body.error;
-    }
-  }
-  return 'Something went wrong. Please try again.';
 }
 
 /** Workout log page: add entries, see them, and see personal bests (Step A4). */
