@@ -88,10 +88,10 @@ npm test -- --watch=false
 
 - [x] Setup instructions (step C0)
 - [x] How to run the app (step C0)
-- [ ] How to reproduce the evaluation (step C4)
-- [ ] Models and providers used (step C5)
+- [X] How to reproduce the evaluation (step C4)
+- [X] Models and providers used (step C5)
 - [ ] Usage and cost summary (step C5)
-- [ ] AI-use disclosure — summarized from [`docs/AI_USE.md`](docs/AI_USE.md) (step C5)
+- [X] AI-use disclosure — summarized from [`docs/AI_USE.md`](docs/AI_USE.md) (step C5)
 
 ## Reproduce the evaluation
 
