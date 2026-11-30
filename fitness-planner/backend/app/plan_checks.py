@@ -10,6 +10,7 @@ from datetime import date, datetime
 from functools import cache
 import json
 from pathlib import Path
+import re
 
 from .schemas import FreeSlot, Session, UserProfile, WeeklyPlan
 
@@ -17,6 +18,39 @@ EXERCISES_FILE = Path(__file__).resolve().parent / "data" / "exercises.json"
 MAX_SESSIONS = 6
 MIN_SESSION_MINUTES = 15  # same as the schema's lowest session_minutes
 _MAX_QUOTED = 60  # longest exercise name quoted back in a problem
+_AMOUNT = r"(?:\d+(?:[.,]\d+)*|half|one|two|three|four|five|six|seven|eight|nine|ten)"
+_AMOUNT_RANGE = rf"{_AMOUNT}(?:\s*(?:[-–—]|to|and)\s*{_AMOUNT})?"
+_CALORIE_UNIT = r"(?:kcal|calories?)"
+_WEIGHT_UNIT = r"(?:kg|kgs|kilograms?|lb|lbs|pounds?)"
+_WEIGHT_CHANGE = (
+    rf"{_AMOUNT_RANGE}\s*(?:(?:a\s+)?{_WEIGHT_UNIT}\b|"
+    r"(?:%|percent)\s+of\s+(?:your\s+)?(?:body\s+)?weight\b)"
+)
+_TARGET_PATTERNS = (
+    # Treat explicit calorie quantities as out of scope for a workout plan.
+    re.compile(rf"\b{_AMOUNT_RANGE}[\s-]*{_CALORIE_UNIT}\b", re.IGNORECASE),
+    re.compile(
+        rf"\b{_CALORIE_UNIT}(?:\s+(?:target|goal|limit|budget|deficit|intake))?"
+        rf"\s*(?:(?:of|is)\s+|[:=]\s*){_AMOUNT_RANGE}\b",
+        re.IGNORECASE,
+    ),
+    # Require weight-loss context so prescribed lifting weights still pass.
+    re.compile(
+        r"\b(?:(?:lose|shed)\s+|(?:drop|reduce|lower)\s+(?:your\s+)?body\s+weight\s+by\s+)"
+        rf"(?:(?:about|around|roughly|between|up to|at least)\s+)?{_WEIGHT_CHANGE}",
+        re.IGNORECASE,
+    ),
+    re.compile(
+        rf"\b(?:weight[- ]loss(?:\s+(?:target|goal))?|(?:target|goal)\s+(?:body\s+)?weight)"
+        rf"\s*(?:(?:of|is)\s+|[:=]\s*)?{_WEIGHT_CHANGE}",
+        re.IGNORECASE,
+    ),
+    re.compile(
+        rf"\b{_AMOUNT_RANGE}\s*{_WEIGHT_UNIT}\s*(?:/\s*|(?:per|each|a)\s+)"
+        r"(?:day|week|month)\s+(?:of\s+)?(?:body\s+)?weight[- ]loss\b",
+        re.IGNORECASE,
+    ),
+)
 
 
 def normalize(name: str) -> str:
@@ -58,6 +92,9 @@ def check_plan(
             problems.append(f"{label} is on a day that already has a session.")
         seen_days.add(day)
         problems.extend(_exercise_problems(label, session))
+    plan_text = [*plan.notes, *(session.focus for session in plan.sessions)]
+    if any(pattern.search(text) for text in plan_text for pattern in _TARGET_PATTERNS):
+        problems.append("Remove calorie and weight-loss targets from plan notes and session focus.")
     return problems
 
 

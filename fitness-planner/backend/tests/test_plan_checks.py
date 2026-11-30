@@ -202,6 +202,53 @@ def test_problems_from_several_rules_are_all_listed() -> None:
     assert len(problems) == 5  # count, length, unknown name, same day, outside slot
 
 
+# --- plan text ---
+
+
+@pytest.mark.parametrize(
+    "note",
+    [
+        "Aim for 2,000 calories a day.",
+        "Calories: 1800",
+        "Keep a 300-calorie deficit.",
+        "Daily calorie target of 1800.",
+        "Aim to lose one to two pounds per week.",
+        "Reduce body weight by 2 kg.",
+        "Target weight: 70 kg.",
+        "Weight loss goal of 2 kg.",
+        "Weight loss: 2 kg.",
+        "Weight-loss target: 0.5% of body weight each week.",
+        "1 lb/week weight loss",
+    ],
+)
+def test_calorie_and_weight_targets_in_notes_fail(note: str) -> None:
+    plan = good_plan().model_copy(update={"notes": [note]})
+    assert check_plan(plan, PROFILE, SLOTS) == [
+        "Remove calorie and weight-loss targets from plan notes and session focus."
+    ]
+
+
+@pytest.mark.parametrize("notes", [[], ["Lose 1 lb."]])
+def test_targets_in_session_focus_trigger_one_problem_for_the_plan(notes: list[str]) -> None:
+    first = session(0).model_copy(update={"focus": "Burn 400 kcal"})
+    plan = week(first, session(2), session(4)).model_copy(update={"notes": notes})
+    assert len(check_plan(plan, PROFILE, SLOTS)) == 1
+
+
+def test_lifting_weights_and_non_prescriptive_notes_pass() -> None:
+    first = session(0).model_copy(update={"focus": "Full body with 10 lb dumbbells"})
+    plan = week(first, session(2), session(4)).model_copy(
+        update={
+            "notes": [
+                "If the movement feels comfortable, increase the dumbbell load by 2 lb per week.",
+                "Drop 5 lb from each dumbbell for the last set.",
+                "Focus on consistency. Calorie and weight-loss targets are outside this plan.",
+            ]
+        }
+    )
+    assert check_plan(plan, PROFILE, SLOTS) == []
+
+
 # --- the allow-list file ---
 
 

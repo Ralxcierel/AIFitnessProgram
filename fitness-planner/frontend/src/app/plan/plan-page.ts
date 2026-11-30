@@ -1,6 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ButtonDirective } from 'primeng/button';
 import { FreeSlot, WeeklyPlan } from '../core/api.types';
 import { errorText } from '../core/error-text';
 import { PlanService } from './plan.service';
@@ -64,6 +65,7 @@ export function slotsByDay(slots: FreeSlot[]): SlotDay[] {
 
 /** Plan page: upload a calendar, make a weekly plan, see it (Step B4). */
 @Component({
+  imports: [ButtonDirective],
   selector: 'app-plan-page',
   templateUrl: './plan-page.html',
   styleUrl: './plan-page.css',

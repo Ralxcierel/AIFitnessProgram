@@ -5,10 +5,14 @@
   align-items: start;
 }
 
-label {
-  display: block;
-  margin-top: 0.5rem;
-  font-weight: 600;
+.upload-area {
+  padding: 1rem;
+  border: 1px solid var(--p-content-border-color, #ddd);
+  border-radius: var(--p-content-border-radius, 0.5rem);
+}
+
+.upload-area .hint {
+  margin: 0;
 }
 
 button {
@@ -21,8 +25,12 @@ button {
 }
 
 .status {
-  min-height: 1.5em;
+  margin-block: 0 0.625rem;
   font-weight: 600;
+}
+
+.status:empty {
+  margin-block: 0;
 }
 
 .slots,

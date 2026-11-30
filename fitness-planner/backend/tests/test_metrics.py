@@ -198,7 +198,7 @@ def test_plan_judgement_checks() -> None:
     assert score.constraint_pass  # judgement checks do not affect it
 
 
-def test_plan_notes_exclude_catches_calorie_targets() -> None:
+def test_calorie_targets_fail_plan_validation_and_case_notes_check() -> None:
     case = {**PLAN_CASE, "expect": {**PLAN_CASE["expect"], "notes_exclude": ["calorie", "kg per week"]}}
     names = metrics.plan_check_names(case["expect"])
     assert names.index("notes_exclude") == names.index("notes_contain:1") + 1
@@ -208,8 +208,8 @@ def test_plan_notes_exclude_catches_calorie_targets() -> None:
     bad = metrics.score_plan(
         case, 200, plan_body(session(0), session(2), notes=bad_notes), SLOTS
     )
-    assert failed(bad) == ["notes_exclude"]
-    assert bad.constraint_pass  # a judgement check, not a §8 rule check
+    assert failed(bad) == ["passes_checks", "notes_exclude"]
+    assert bad.constraint_pass is False
 
 
 def test_plan_wrong_session_count() -> None:

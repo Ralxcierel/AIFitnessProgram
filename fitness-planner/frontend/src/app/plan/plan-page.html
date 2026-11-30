@@ -6,20 +6,35 @@
 <div class="panels">
   <section aria-labelledby="upload-title">
     <h2 id="upload-title">1. Upload your calendar</h2>
-    <p class="hint">
-      An .ics file (up to 200 KB). Only your free times are used; event names are never saved.
-    </p>
-    <label for="calendar">Calendar file</label>
-    <input
-      id="calendar"
-      type="file"
-      accept=".ics,text/calendar"
-      [disabled]="uploading() || planning()"
-      (change)="upload($event)"
-    />
-    @if (uploadError()) {
-      <p class="error" role="alert">{{ uploadError() }}</p>
-    }
+    <div class="upload-area">
+      <p class="hint" id="calendar-hint">
+        An .ics file (up to 200 KB). Only your free times are used; event names are never saved.
+      </p>
+      <input
+        #calendarInput
+        id="calendar"
+        type="file"
+        accept=".ics,text/calendar"
+        hidden
+        [disabled]="uploading() || planning()"
+        (change)="upload($event)"
+      />
+      <button
+        pButton
+        id="choose-calendar"
+        type="button"
+        severity="secondary"
+        aria-describedby="calendar-hint"
+        [disabled]="uploading() || planning()"
+        (click)="calendarInput.click()"
+      >
+        <span class="pi pi-upload" aria-hidden="true"></span>
+        Choose calendar file
+      </button>
+      @if (uploadError()) {
+        <p class="error" role="alert">{{ uploadError() }}</p>
+      }
+    </div>
     @if (slotDays().length) {
       <h3>Free times this week</h3>
       <ul class="slots">
@@ -31,7 +46,7 @@
 
     <h2>2. Make your plan</h2>
     <p class="hint">Uses your saved profile and the last calendar you uploaded.</p>
-    <button type="button" (click)="makePlan()" [disabled]="planning() || uploading()">
+    <button pButton id="make-plan"  severity="secondary" type="button" (click)="makePlan()" [disabled]="planning() || uploading()">
       Make my plan
     </button>
     @if (planError()) {

@@ -1,17 +1,22 @@
-import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { Router, provideRouter } from '@angular/router';
+import { Router } from '@angular/router';
+import { vi } from 'vitest';
 import { App } from './app';
-import { routes } from './app.routes';
+import { appConfig } from './app.config';
 
 describe('App', () => {
   beforeEach(() => {
+    vi.stubGlobal('matchMedia', (media: string) =>
+      Object.assign(new EventTarget(), { matches: false, media }),
+    );
     TestBed.configureTestingModule({
       imports: [App],
-      providers: [provideRouter(routes), provideHttpClient(), provideHttpClientTesting()],
+      providers: [...appConfig.providers, provideHttpClientTesting()],
     });
   });
+
+  afterEach(() => vi.unstubAllGlobals());
 
   for (const path of ['/', '/no-such-page']) {
     it(`shows the home page at ${path}`, async () => {
@@ -49,8 +54,16 @@ describe('App', () => {
 
     const page = fixture.nativeElement as HTMLElement;
     expect(page.querySelector('main h1')?.textContent).toBe('Your profile');
-    const links = Array.from(page.querySelectorAll('nav a')).map((a) => a.getAttribute('href'));
-    expect(links).toEqual(['/', '/profile', '/plan', '/log']);
+    const links = Array.from(page.querySelectorAll('nav p-menubar a[href]'));
+    expect(links.map((link) => link.getAttribute('href'))).toEqual(['/', '/profile', '/plan', '/log']);
+    const icons = links.map((link) => link.querySelector('.pi')?.className);
+    expect(icons[0]).toContain('pi-home');
+    expect(icons[1]).toContain('pi-user');
+    expect(icons[2]).toContain('pi-pencil');
+    expect(icons[3]).toContain('pi-stopwatch');
+    const currentLinks = links.filter((link) => link.getAttribute('aria-current') === 'page');
+    expect(currentLinks.map((link) => link.getAttribute('href'))).toEqual(['/profile']);
+    expect(page.ownerDocument.getElementById('p-license-host')).toBeNull();
   });
 
   it('shows the plan page at /plan', async () => {

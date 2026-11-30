@@ -1,6 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { vi } from 'vitest';
 import { FreeSlot, WeeklyPlan } from '../core/api.types';
 import {
   ICS_TOO_LARGE,
@@ -76,8 +77,10 @@ describe('PlanPage', () => {
     return page().textContent ?? '';
   };
   const fileInput = (): HTMLInputElement => page().querySelector('#calendar') as HTMLInputElement;
+  const chooseButton = (): HTMLButtonElement =>
+    page().querySelector('#choose-calendar') as HTMLButtonElement;
   const makeButton = (): HTMLButtonElement =>
-    page().querySelector('button') as HTMLButtonElement;
+    page().querySelector('#make-plan') as HTMLButtonElement;
   const chooseFile = (file: File): void => {
     Object.defineProperty(fileInput(), 'files', { value: [file], configurable: true });
     fileInput().dispatchEvent(new Event('change'));
@@ -113,6 +116,13 @@ describe('PlanPage', () => {
   });
 
   afterEach(() => http.verify());
+
+  it('opens the native calendar picker from the styled upload button', async () => {
+    await answerLoad(null);
+    const openPicker = vi.spyOn(fileInput(), 'click').mockImplementation(() => {});
+    chooseButton().click();
+    expect(openPicker).toHaveBeenCalledOnce();
+  });
 
   it('says there is no plan yet when the back end has none', async () => {
     await answerLoad(null);

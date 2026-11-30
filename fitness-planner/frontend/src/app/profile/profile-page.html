@@ -35,12 +35,13 @@
     <form [formGroup]="chatForm" (ngSubmit)="send()">
       <label for="chat-message">Your message</label>
       <textarea
+        pTextarea
         id="chat-message"
         formControlName="message"
         rows="3"
         [attr.maxlength]="maxLength"
       ></textarea>
-      <button type="submit" [disabled]="!canSend()">Send</button>
+      <button pButton type="submit" severity="secondary" [disabled]="!canSend()">Send</button>
     </form>
   </section>
 
@@ -62,14 +63,16 @@
 
     <form [formGroup]="form" (ngSubmit)="save()">
       <label for="name">Name</label>
-      <input id="name" formControlName="name" autocomplete="off" />
+      <input pInputText id="name" formControlName="name" autocomplete="off" />
 
       <label for="height_cm">Height (cm)</label>
       <input
+        pInputText
         id="height_cm"
         type="number"
         formControlName="height_cm"
         step="0.1"
+        [invalid]="showRangeError('height_cm')"
         aria-describedby="height_cm-error"
         [attr.aria-invalid]="showRangeError('height_cm')"
       />
@@ -79,10 +82,12 @@
 
       <label for="weight_kg">Weight (kg)</label>
       <input
+        pInputText
         id="weight_kg"
         type="number"
         formControlName="weight_kg"
         step="0.1"
+        [invalid]="showRangeError('weight_kg')"
         aria-describedby="weight_kg-error"
         [attr.aria-invalid]="showRangeError('weight_kg')"
       />
@@ -90,23 +95,29 @@
         <small id="weight_kg-error" class="error">More than 30 and less than 300 kg.</small>
       }
 
-      <label for="experience">Experience</label>
-      <select id="experience" formControlName="experience">
-        <option value="">Not given</option>
-        <option value="beginner">Beginner</option>
-        <option value="intermediate">Intermediate</option>
-        <option value="advanced">Advanced</option>
-      </select>
+      <label id="experience-label" (click)="experienceSelect.focus()">Experience</label>
+      <p-select
+        #experienceSelect
+        inputId="experience"
+        ariaLabelledBy="experience-label"
+        formControlName="experience"
+        [options]="experienceOptions"
+        optionLabel="label"
+        optionValue="value"
+        placeholder="Not given"
+      />
 
       <label for="goals">Goals (comma-separated)</label>
-      <input id="goals" formControlName="goals" />
+      <input pInputText id="goals" formControlName="goals" />
 
       <label for="workout_days">Workout days per week</label>
       <input
+        pInputText
         id="workout_days"
         type="number"
         formControlName="workout_days"
         step="1"
+        [invalid]="showRangeError('workout_days')"
         aria-describedby="workout_days-error"
         [attr.aria-invalid]="showRangeError('workout_days')"
       />
@@ -116,10 +127,12 @@
 
       <label for="session_minutes">Session length (minutes)</label>
       <input
+        pInputText
         id="session_minutes"
         type="number"
         formControlName="session_minutes"
         step="1"
+        [invalid]="showRangeError('session_minutes')"
         aria-describedby="session_minutes-error"
         [attr.aria-invalid]="showRangeError('session_minutes')"
       />
@@ -128,24 +141,24 @@
       }
 
       <label for="split_preference">Split preference</label>
-      <input id="split_preference" formControlName="split_preference" />
+      <input pInputText id="split_preference" formControlName="split_preference" />
 
       <label for="equipment">Equipment (comma-separated)</label>
-      <input id="equipment" formControlName="equipment" />
+      <input pInputText id="equipment" formControlName="equipment" />
 
       <label for="injuries">Injuries (comma-separated)</label>
-      <input id="injuries" formControlName="injuries" />
+      <input pInputText id="injuries" formControlName="injuries" />
 
       <label for="health_notes">Health notes</label>
-      <textarea id="health_notes" formControlName="health_notes" rows="2"></textarea>
+      <textarea pTextarea id="health_notes" formControlName="health_notes" rows="2"></textarea>
 
       <label for="dietary_preferences">Dietary preferences (comma-separated)</label>
-      <input id="dietary_preferences" formControlName="dietary_preferences" />
+      <input pInputText id="dietary_preferences" formControlName="dietary_preferences" />
 
       <label for="dietary_restrictions">Dietary restrictions and allergies (comma-separated)</label>
-      <input id="dietary_restrictions" formControlName="dietary_restrictions" />
+      <input pInputText id="dietary_restrictions" formControlName="dietary_restrictions" />
 
-      <button type="submit" [disabled]="!canSave()">Save</button>
+      <button pButton type="submit"  severity="secondary" [disabled]="!canSave()">Save</button>
       @if (saveMessage()) {
         <p role="status">{{ saveMessage() }}</p>
       }

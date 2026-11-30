@@ -12,7 +12,7 @@ If you use an AI agent, you can also just say: "Follow `docs/FRONTEND_SETUP.md` 
 |---|---|---|
 | Git | any recent | `git --version` |
 | Python | 3.11 or newer | `python --version` (Windows: `py --version`) |
-| Node.js | **22.22.3+ or 24.15+** (Angular 22 needs one of these; Ben uses 24.22) | `node --version` |
+| Node.js | **22.22.3+ or 24.15+** for the frontend tooling (Ben uses 24.22) | `node --version` |
 
 - Get Node from nodejs.org (the "LTS" download). If `node --version` shows something older, install the new one and **open a new terminal**.
 - You do **not** need to install Angular globally. `npm ci` installs the right version inside the project.

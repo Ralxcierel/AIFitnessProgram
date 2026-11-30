@@ -6,9 +6,11 @@
     <form [formGroup]="form" (ngSubmit)="add()">
       <label for="date">Date</label>
       <input
+        pInputText
         id="date"
         type="date"
         formControlName="date"
+        [invalid]="showError('date')"
         [attr.aria-describedby]="errorId('date')"
         [attr.aria-invalid]="showError('date')"
       />
@@ -18,9 +20,11 @@
 
       <label for="exercise">Exercise</label>
       <input
+        pInputText
         id="exercise"
         formControlName="exercise"
         autocomplete="off"
+        [invalid]="showError('exercise')"
         [attr.maxlength]="maxLength"
         [attr.aria-describedby]="errorId('exercise')"
         [attr.aria-invalid]="showError('exercise')"
@@ -31,12 +35,14 @@
 
       <label for="sets">Sets</label>
       <input
+        pInputText
         id="sets"
         type="number"
         formControlName="sets"
         step="1"
         min="1"
         max="1000"
+        [invalid]="showError('sets')"
         [attr.aria-describedby]="errorId('sets')"
         [attr.aria-invalid]="showError('sets')"
       />
@@ -46,12 +52,14 @@
 
       <label for="reps">Reps</label>
       <input
+        pInputText
         id="reps"
         type="number"
         formControlName="reps"
         step="1"
         min="1"
         max="1000"
+        [invalid]="showError('reps')"
         [attr.aria-describedby]="errorId('reps')"
         [attr.aria-invalid]="showError('reps')"
       />
@@ -61,12 +69,14 @@
 
       <label for="weight_kg">Weight (kg, optional)</label>
       <input
+        pInputText
         id="weight_kg"
         type="number"
         formControlName="weight_kg"
         step="0.5"
         min="0"
         max="1000"
+        [invalid]="showError('weight_kg')"
         [attr.aria-describedby]="errorId('weight_kg')"
         [attr.aria-invalid]="showError('weight_kg')"
       />
@@ -74,7 +84,7 @@
         <small id="weight_kg-error" class="error">From 0 to 1000 kg, or leave it empty.</small>
       }
 
-      <button type="submit" [disabled]="adding()">Log it</button>
+      <button pButton type="submit"  severity="secondary" [disabled]="adding()">Log it</button>
       @if (addMessage()) {
         <p role="status">{{ addMessage() }}</p>
       }

@@ -1,1 +1,13 @@
-/* You can add global styles to this file, and also import other style files */
+@import 'primeicons/primeicons.css';
+
+main h1 {
+  margin-block-end: 0.625rem;
+}
+
+main h1 + p,
+main .panels > section > h2:first-child {
+  margin-block-start: 0;
+}
+html, body {
+  font-family: 'Inter', sans-serif;
+}

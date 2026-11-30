@@ -1,11 +1,19 @@
-<nav>
-  <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Home</a>
-  ·
-  <a routerLink="/profile" routerLinkActive="active">Profile</a>
-  ·
-  <a routerLink="/plan" routerLinkActive="active">Plan</a>
-  ·
-  <a routerLink="/log" routerLinkActive="active">Log</a>
+<nav aria-label="Main navigation">
+  <p-menubar [model]="items" breakpoint="0px">
+    <ng-template #item let-item>
+      <a
+        class="p-menubar-item-link"
+        [routerLink]="item.routerLink"
+        routerLinkActive="p-menubar-item-link-active"
+        [routerLinkActiveOptions]="item.routerLinkActiveOptions ?? { exact: false }"
+        ariaCurrentWhenActive="page"
+        tabindex="-1"
+      >
+        <span class="p-menubar-item-icon" [class]="item.icon" aria-hidden="true"></span>
+        <span class="p-menubar-item-label">{{ item.label }}</span>
+      </a>
+    </ng-template>
+  </p-menubar>
 </nav>
 <main>
   <router-outlet />

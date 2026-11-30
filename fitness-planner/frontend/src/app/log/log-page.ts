@@ -10,6 +10,8 @@ import {
   ValidatorFn,
   Validators,
 } from '@angular/forms';
+import { ButtonDirective } from 'primeng/button';
+import { InputText } from 'primeng/inputtext';
 import { Subject, catchError, forkJoin, map, of, startWith, switchMap } from 'rxjs';
 import { LogEntry, PersonalBest } from '../core/api.types';
 import { LogService } from './log.service';
@@ -63,7 +65,7 @@ function errorText(err: unknown): string {
 /** Workout log page: add entries, see them, and see personal bests (Step A4). */
 @Component({
   selector: 'app-log-page',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, ButtonDirective, InputText],
   templateUrl: './log-page.html',
   styleUrl: './log-page.css',
 })

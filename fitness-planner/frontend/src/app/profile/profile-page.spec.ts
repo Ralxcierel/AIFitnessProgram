@@ -1,6 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { vi } from 'vitest';
 import { ChatMessage, ProfileChatResponse, UserProfile } from '../core/api.types';
 import { ProfilePage } from './profile-page';
 
@@ -60,6 +61,9 @@ describe('ProfilePage', () => {
   };
 
   beforeEach(() => {
+    vi.stubGlobal('matchMedia', (media: string) =>
+      Object.assign(new EventTarget(), { matches: false, media }),
+    );
     TestBed.configureTestingModule({
       imports: [ProfilePage],
       providers: [provideHttpClient(), provideHttpClientTesting()],
@@ -68,13 +72,20 @@ describe('ProfilePage', () => {
     fixture = TestBed.createComponent(ProfilePage);
   });
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    fixture.destroy();
+    vi.unstubAllGlobals();
+    http.verify();
+  });
 
   it('loads the saved profile into the card', async () => {
     await loadWith(SAMPLE);
     expect(field<HTMLInputElement>('name').value).toBe('Sam Sample');
     expect(field<HTMLInputElement>('height_cm').value).toBe('180');
-    expect(field<HTMLSelectElement>('experience').value).toBe('beginner');
+    const experience = field<HTMLElement>('experience');
+    expect(experience.textContent?.trim()).toBe('Beginner');
+    field<HTMLLabelElement>('experience-label').click();
+    expect(page().ownerDocument.activeElement).toBe(experience);
     expect(field<HTMLInputElement>('goals').value).toBe('get stronger, run 5k');
     expect(await text()).toContain('All core fields are filled in.');
   });
@@ -102,6 +113,13 @@ describe('ProfilePage', () => {
     type('goals', 'get stronger,  ,run 5k , swim');
     type('health_notes', '   ');
     type('weight_kg', '78.5');
+    field<HTMLElement>('experience').click();
+    await fixture.whenStable();
+    const intermediate = page().querySelector<HTMLElement>(
+      '[role="option"][aria-label="Intermediate"]',
+    );
+    expect(intermediate).not.toBeNull();
+    intermediate!.click();
     submit('.card');
 
     const request = http.expectOne('/api/profile');
@@ -110,6 +128,7 @@ describe('ProfilePage', () => {
     expect(sent).toEqual({
       ...SAMPLE,
       weight_kg: 78.5,
+      experience: 'intermediate',
       goals: ['get stronger', 'run 5k', 'swim'],
       health_notes: null,
     });

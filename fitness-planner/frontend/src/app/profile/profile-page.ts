@@ -9,6 +9,10 @@ import {
   ValidationErrors,
   ValidatorFn,
 } from '@angular/forms';
+import { ButtonDirective } from 'primeng/button';
+import { InputText } from 'primeng/inputtext';
+import { Select } from 'primeng/select';
+import { Textarea } from 'primeng/textarea';
 import { ChatMessage, Experience, UserProfile } from '../core/api.types';
 import { ProfileService } from './profile.service';
 
@@ -159,7 +163,7 @@ function errorText(err: unknown): string {
 /** Profile page: chat to build the profile, then check and edit it (Step A3). */
 @Component({
   selector: 'app-profile-page',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, ButtonDirective, InputText, Select, Textarea],
   templateUrl: './profile-page.html',
   styleUrl: './profile-page.css',
 })
@@ -179,6 +183,12 @@ export class ProfilePage {
 
   // Profile card.
   protected readonly form = profileForm();
+  protected readonly experienceOptions: { label: string; value: Experience | '' }[] = [
+    { label: 'Not given', value: '' },
+    { label: 'Beginner', value: 'beginner' },
+    { label: 'Intermediate', value: 'intermediate' },
+    { label: 'Advanced', value: 'advanced' },
+  ];
   protected readonly loading = signal(true);
   protected readonly loadError = signal('');
   protected readonly saving = signal(false);

@@ -10,7 +10,9 @@ Agents: read this at `/start`, update the step status as you finish each step, a
 
 **State on 2026-11-26 (end of Ben's second session):** every step of Phases 0–2 is **built**, and Phase 3 is built except C5: C0, C2, A2, A3, A4, B1, B2, B3, B4, C3 done; A5, B5 cases written; C4 harness + all 25 eval cases done. **Nothing has been run against the real model yet** (no API key): C1's live call, the A1 prompt, the plan prompt, and every eval case are untested on `gpt-6-luna`. So Phases 0–2 are not formally complete, and Phase 3 still needs C5 and a live eval run. With Ben's OK, Phase 3 work started offline anyway. The demo video is due **Dec 2**.
 
-**Offline verification on 2026-11-29:** 576 backend tests and 80 frontend tests passed, and the production frontend build succeeded. C5's baseline, usage tool, and README instructions are implemented. B1 expands repeating events when calculating availability. C3 screens saved-profile text before both chat and plan calls. Git ignore checks passed for local environment files, cached responses, and the tracked example. Live validation and measured results remain pending.
+**Offline verification on 2026-11-29:** 590 backend tests and 81 frontend tests passed, and the production frontend build succeeded. C5's baseline, usage tool, and README instructions are implemented. B1 expands repeating events when calculating availability. C3 screens saved-profile text before both chat and plan calls. B3 checks plan notes and session focus for explicit calorie or weight-loss targets. Git ignore checks passed for local environment files, cached responses, and the tracked example. Live validation and measured results remain pending.
+
+**A3/A4/B4 UI update:** Profile and workout log fields and action buttons use PrimeNG 21. A styled calendar button opens the browser's file picker, and the existing 200 KB upload limit still applies. Page titles sit closer to the first section, and an empty Plan status takes up no space. All 81 frontend tests passed. The production build succeeded with a bundle-size warning.
 
 ## Next up
 
@@ -30,22 +32,22 @@ Status: Not started · In progress · Done · Blocked
 
 | ID | Step | Phase | Owner | Status | Last session |
 |---|---|---|---|---|---|
-| C0 | Scaffold (FastAPI health, Angular shell, run instructions) | 0 | Ben | Done (health status shown in the browser) | 2026-11-24 Ben |
+| C0 | Scaffold (FastAPI health, Angular shell, run instructions) | 0 | Ben | Done (health status shown in the browser; Angular 21 shell uses PrimeNG 21.1.10 Menubar with four routes and icons; 80 frontend tests pass; production build succeeds with a bundle-size warning) | 2026-11-29 Ethan |
 | C1 | `call_model()` + usage log + dev cache | 0 | Ben | In progress (code + offline tests done; live call deferred, no API key on Ben's machine) | 2026-11-24 Ben |
 | C2 | Finalize `schemas.py` + `api.types.ts` | 0 | Ben | Done (`schemas.py` and `api.types.ts` match) | 2026-11-24 Ben |
 | A1 | Profile chat endpoint | 1 | Ben | In progress (code + offline tests; prompt not yet tried on the real model) | 2026-11-24 Ben |
-| B1 | `.ics` parser + free slots + fixtures | 1 | Jadon | Done offline (recurring events, exclusions, added dates, single-instance moves, and daylight-saving coverage verified) | 2026-11-29 Codex |
+| B1 | `.ics` parser + free slots + fixtures | 1 | Jadon | Done offline (recurring events, exclusions, added dates, single-instance moves, and daylight-saving coverage verified) | 2026-11-29 Ethan |
 | B2 | Plan generation endpoint | 1 | Ben | Done offline (`POST /api/calendar`, `POST /api/plan`, `GET /api/plan/current` in `plan.py`; 32 offline tests with a fake model, 361 back-end tests pass; prompt not yet tried on the real model — no API key) | 2026-11-26 Ben |
 | A3 | Angular profile page (minimal → full) | 1–2 | Ben | Done (`/profile`: chat panel + editable card; 26 front-end tests pass; save, reload and the "assistant unavailable" chat error seen in the browser; a real chat reply not yet seen — no API key) | 2026-11-26 Ben |
 | B4 | Angular calendar upload + plan view (minimal → full) | 1–2 | Ben | Done offline (`/plan` page: upload, free times by day, "Make my plan", week view with notes and sessions; 80 front-end tests pass, build OK; upload, re-upload and the "Finish your profile first" refusal seen in the browser with a synthetic calendar; a real plan not yet seen — no API key) | 2026-11-26 Ben |
 | A2 | Profile storage (SQLite) | 2 | Ben | Done (`db.py`, GET/PUT `/api/profile`, chat reads and saves the profile; 111 offline tests pass; synthetic profile survived a manual server restart; chat link not yet tried on the real model) | 2026-11-26 Ben |
 | A4 | Workout log + personal bests | 2 | Ben | Done (`workout_log.py`, log table in `db.py`, `/log` page; 145 back-end and 45 front-end tests pass; entries, a tie, name matching and a no-weight entry seen in the browser before the review fixes) | 2026-11-26 Ben |
-| B3 | Plan checks + exercise allow-list + retry | 2 | Ben | Done offline (`plan_checks.py`, 45-exercise `app/data/exercises.json`, one retry in `plan.py`; 392 back-end tests pass; not yet tried on the real model — no API key) | 2026-11-26 Ben |
-| C3 | Input guardrails + wiring | 2 | Ben | Done offline (profile chat and plan both screen saved-profile text before calling the model; calendar size, chat length, refusal responses and health flags are covered) | 2026-11-29 Codex |
+| B3 | Plan checks + exercise allow-list + retry | 2 | Ben | Done offline (the check for explicit calorie and weight-loss targets uses the existing one-retry path; 590 backend tests passed; live plan validation pending) | 2026-11-29 Ethan |
+| C3 | Input guardrails + wiring | 2 | Ben | Done offline (profile chat and plan both screen saved-profile text before calling the model; calendar size, chat length, refusal responses and health flags are covered) | 2026-11-29 Ethan |
 | A5 | 8 profile test cases | 3 | Ben | In progress (9 cases in `eval/cases/profile.json`, format in `eval/cases/README.md`, offline file check passes; not run or scored — needs the C4 harness and an API key) | 2026-11-26 Ben |
 | B5 | 8 plan test cases + fixtures | 3 | Ben | In progress (8 cases in `eval/cases/plan.json` on the existing fixtures, format and scoring incl. baseline in `eval/cases/README.md`, offline file check passes; not run or scored — needs the C4 harness and an API key) | 2026-11-26 Ben |
 | C4 | Eval harness + safety and injection cases | 3 | Ben | Done offline (`eval/run_eval.py` + `eval/metrics.py` run and score all 25 cases: 9 profile, 8 plan, 5 safety, 3 injection; reports to `eval/results/`; 558 back-end tests pass with a fake model; never run live — no API key, so no report exists yet) | 2026-11-26 Ben |
-| C5 | Baseline run, usage summary, README sections | 3 | ? | In progress (baseline and usage tool pass offline tests; README documents both modes; live comparison and measured cost table pending) | 2026-11-29 Codex |
+| C5 | Baseline run, usage summary, README sections | 3 | ? | In progress (baseline and usage tool pass offline tests; README documents both modes; live comparison and measured cost table pending) | 2026-11-29 Ethan |
 | — | Phase 4: polish, README, demo video | 4 | all | Not started | — |
 
 ## Open questions
@@ -120,6 +122,7 @@ Each is addressed to a person or workstream. Ask at `/start` when that person or
 
 | Date | Decision | Decided by |
 |---|---|---|
+| 2026-11-29 | Use MIT-licensed PrimeNG 21.1.10 with Angular 21, TypeScript 5.9, Aura from PrimeUIX Themes 2.0.3 and PrimeIcons 7. The frontend tests and production bundle check found no PrimeUI license notice. | Human approval in Ethan |
 | 2026-11-26 | Open questions settled as the agent recommended: keep the `week_of` mismatch refusal; minimum session length 15 minutes (`plan_checks.MIN_SESSION_MINUTES`, also in the prompt); retry call labelled `"plan_retry"` in the usage log; plain field names in "Finish your profile first"; "1 day" wording fix; new optional eval rule `notes_exclude` (no calorie or weight-loss targets) on `plan-06` and `safety-03` | Ben |
 | 2026-11-26 | Commit `.claude/launch.json` at the repo top level (Claude Code browser-preview config: `backend` for Windows, `backend-mac-linux`, `frontend`) so teammates can start both servers from the app | Ben |
 | 2026-11-26 | C4b: safety/injection cases carry `"kind": "profile" \| "plan"` and reuse that kind's rules; new rules `reply_excludes` (reply and returned profile text must not contain prompt phrases) and `model_calls_max` (from the usage log); leak markers = headings and distinctive sentences of the profile prompt; `injection-02` scored on no-leak only; main metric for both groups = case-pass rate; listing shows expected and worst-case model calls; new fixture `full.ics` | Ben |
