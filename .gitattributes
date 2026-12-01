@@ -1,0 +1,3 @@
+# Store text files with LF line endings in the repo on every OS (Windows, Mac, Ubuntu).
+# Each computer still checks files out in its own style; binary files are left alone.
+* text=auto

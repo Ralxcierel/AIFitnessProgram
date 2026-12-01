@@ -137,6 +137,7 @@ Each is addressed to a person or workstream. Ask at `/start` when that person or
 
 | Date | Decision | Decided by |
 |---|---|---|
+| 2026-12-01 | Add `.gitattributes` (`* text=auto`) at the repo top level so text files are always stored with LF endings, whatever OS or tool commits them (after Jadon's branch switched ~100 files to CRLF). No existing file changed | Ben |
 | 2026-12-01 | Add 8 extra eval cases as a separate `extra` group (`--group extra`; `all` stays the graded 25); run them live with `--no-cache` (19 calls incl. pilot); presentation as a `.pptx` with speaker notes, split by workstream (Ben: intro, architecture, evaluation, cost; Jadon: schemas, calendar, plan checks, lessons; Ethan: demo, front end, guardrails, wrap-up) | Ben |
 | 2026-12-01 | Plan times: `to_local()` drops a time-zone tag from the model and keeps the clock time written (reverses the 2026-11-26 "convert to local" decision; the model tags local times "+00:00") | Ben |
 | 2026-12-01 | One-time exception to AGENTS.md §10 "never delete branches": delete the fully merged `ui-updates` branch on GitHub | Ben |
