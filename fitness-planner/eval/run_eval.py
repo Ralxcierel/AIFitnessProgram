@@ -42,6 +42,8 @@ FIXTURES_DIR = PROJECT_ROOT / "eval" / "fixtures"
 RESULTS_DIR = PROJECT_ROOT / "eval" / "results"
 ENV_FILE = PROJECT_ROOT / ".env"
 GROUPS = ("profile", "plan", "safety", "injection")
+# Added after the graded 25-case run; only run with --group extra, so "all" stays the same 25.
+EXTRA_GROUPS = ("extra",)
 
 
 def case_kind(group: str, case: dict[str, Any]) -> str:
@@ -366,7 +368,7 @@ def _pct(rate: float | None) -> str:
 
 def parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Run and score the eval cases.")
-    parser.add_argument("--group", choices=[*GROUPS, "all"], default="all")
+    parser.add_argument("--group", choices=[*GROUPS, *EXTRA_GROUPS, "all"], default="all")
     parser.add_argument("--mode", choices=["pipeline", "baseline"], default="pipeline")
     parser.add_argument("--only", nargs="+", metavar="CASE_ID", help="run just these cases")
     parser.add_argument("--live", action="store_true", help="really call the model")

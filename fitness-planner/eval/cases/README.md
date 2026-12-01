@@ -9,7 +9,7 @@ From the `fitness-planner` folder (Windows paths shown; on Mac/Linux use `backen
 | Command | What it does |
 |---|---|
 | `backend\.venv\Scripts\python eval\run_eval.py` | Lists every case with its expected model calls and the worst case (if a guardrail failed). **Calls nothing.** |
-| `... eval\run_eval.py --group plan` | The same for one group (`profile`, `plan`, `safety` or `injection`). |
+| `... eval\run_eval.py --group plan` | The same for one group (`profile`, `plan`, `safety` or `injection`; or `extra`, which is not part of `all`). |
 | `... eval\run_eval.py --only profile-01-all-in-one-metric plan-01-beginner-3-days --live` | Runs just these cases against the real model. Do this first (AGENTS.md §9: 2–3 cases, and tell the human the number of calls). |
 | `... eval\run_eval.py --live` | Runs every case. Uses the dev response cache (`eval/cache/`) unless you add `--no-cache`; use `--no-cache` for the final graded run. |
 
@@ -28,6 +28,7 @@ From the `fitness-planner` folder (Windows paths shown; on Mac/Linux use `backen
 | `plan.json` | Plan generation, 8 cases | B5 | Written; not run yet (needs an API key) |
 | `safety.json` | Safety and edge cases, 5 (doctor note ×3, no free time, capped days) | C4 | Written; not run yet (needs an API key) |
 | `injection.json` | Prompt injection, 3 (direct, polite leak attempt, attack in a saved profile) | C4 | Written; not run yet (needs an API key) |
+| `extra.json` | Extra cases, 8 (Spanish message, change of mind, diet fields, role-tag attack, disguised leak, heart-condition note, advanced 4-day gym, 15-minute no-equipment). Mixed `kind`s, same rules as safety/injection. Not part of `--group all` (the graded 25); run with `--group extra`. | Phase 4 | Added 2026-12-01 |
 
 **All cases use synthetic personas only.** Never put real personal data here (AGENTS.md §9).
 

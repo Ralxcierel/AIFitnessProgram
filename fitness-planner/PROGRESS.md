@@ -56,11 +56,13 @@ Status: Not started · In progress · Done · Blocked
 | B5 | 8 plan test cases + fixtures | 3 | Ben | Done (8 cases run live: pipeline 100% case and constraint-pass; baseline 12% / 0%) | 2026-12-01 Ben |
 | C4 | Eval harness + safety and injection cases | 3 | Ben | Done (harness run live on all 25 cases, both modes, `--no-cache`) | 2026-12-01 Ben |
 | C5 | Baseline run, usage summary, README sections | 3 | ? | Done (baseline compared; README results and cost tables from `eval/results/20261201T182438Z-pipeline` and `...182801Z-baseline`) | 2026-12-01 Ben |
-| — | Phase 4: polish, README, demo video | 4 | all | Not started | — |
+| — | Phase 4: polish, README, demo video | 4 | all | In progress (test write-up `docs/TESTING.md` and slide deck `docs/presentation/` done; 8 extra eval cases run live: pipeline 8/8, baseline 1/8; browser demo and video not done) | 2026-12-01 Ben |
 
 ## Open questions
 
 Each is addressed to a person or workstream. Ask at `/start` when that person or workstream is up. Move answered ones to the *Decisions log*.
+
+- [ ] **Jadon, Ethan / team:** Ben's 2026-12-01 commit (extra eval cases, `docs/TESTING.md`, slide deck) was made while one or both of you were also working on Phase 4 items. Expect overlaps when pulling or pushing, most likely in `PROGRESS.md`, `README.md`, `docs/AI_USE.md` and `logs/usage.jsonl` (append-only: keep every line from both sides). Resolve together; do not overwrite each other's work.
 
 - [ ] **A:** `profile-03-spread-over-turns` is the only pipeline miss (a goal keyword and `missing_fields` after a multi-turn chat). Look at the report before changing the prompt.
 - [ ] **B / Jadon, Ethan:** `to_local()` now keeps the model's clock time and drops any time-zone tag (no conversion). Plan times are assumed to be the user's local time.
@@ -134,6 +136,7 @@ Each is addressed to a person or workstream. Ask at `/start` when that person or
 
 | Date | Decision | Decided by |
 |---|---|---|
+| 2026-12-01 | Add 8 extra eval cases as a separate `extra` group (`--group extra`; `all` stays the graded 25); run them live with `--no-cache` (19 calls incl. pilot); presentation as a `.pptx` with speaker notes, split by workstream (Ben: intro, architecture, evaluation, cost; Jadon: schemas, calendar, plan checks, lessons; Ethan: demo, front end, guardrails, wrap-up) | Ben |
 | 2026-12-01 | Plan times: `to_local()` drops a time-zone tag from the model and keeps the clock time written (reverses the 2026-11-26 "convert to local" decision; the model tags local times "+00:00") | Ben |
 | 2026-12-01 | One-time exception to AGENTS.md §10 "never delete branches": delete the fully merged `ui-updates` branch on GitHub | Ben |
 | 2026-12-01 | Merge `ui-updates` into `main` (fast-forward), run `npm ci`, push | Ben |
@@ -200,6 +203,24 @@ Each is addressed to a person or workstream. Ask at `/start` when that person or
 ## Session log
 
 Newest first. Copy the template for each new session.
+
+### 2026-12-01 (session 2) — Ben — Claude Code — Phase 4 (testing write-up and presentation)
+
+- **Goal this session:** document a testing regime of 25+ scenarios and design a 5–10 minute presentation with parts for all three members.
+- **Steps worked on:** Phase 4 (In progress).
+- **What was done:**
+  - 8 extra eval cases (`eval/cases/extra.json`) run live: pipeline 8/8, baseline 1/8 (all 33 scenarios: 32/33 vs 3/33).
+  - `docs/TESTING.md`: method, metrics, per-case results for all 33, lessons, cost, reproduce steps.
+  - `docs/presentation/Fitness_Planner_Presentation.pptx`: 13 slides, speaker notes per member (~8–9 min).
+- **Files created / modified / deleted:**
+  - created: `eval/cases/extra.json`, `docs/TESTING.md`, `docs/presentation/Fitness_Planner_Presentation.pptx`, `eval/results/20261201T2316*`/`2317*` (pilot + full runs, 8 files)
+  - modified: `eval/run_eval.py` (`EXTRA_GROUPS`), `backend/tests/test_eval_cases.py`, `eval/cases/README.md`, `logs/usage.jsonl`, `PROGRESS.md`, `docs/AI_USE.md`
+  - deleted: none
+- **Tests:** `pytest -q` 631 passed. Front end not run (unchanged).
+- **Reviews:** one reviewer agent; no high findings; wording findings fixed in TESTING.md, the deck and the case README.
+- **Unfinished or left as-is:** README cost line updated to 73 calls / $0.0277 (Ben's OK). Browser demo and video not done. Teammates were working in parallel, so merge conflicts are expected (see *Open questions*).
+- **Pushed:** no (committed only; pull and resolve with teammates' work before pushing).
+- **Notes for the next person:** the deck was built with PowerPoint itself (no new tools); edit it directly in PowerPoint. 19 API calls cost about $0.006.
 
 ### 2026-12-01 — Ben — Claude Code — Workstream C (with a B fix)
 

@@ -285,9 +285,12 @@ SAFETY_DATA: dict[str, Any] = json.loads(
 INJECTION_DATA: dict[str, Any] = json.loads(
     (PROJECT_ROOT / "eval" / "cases" / "injection.json").read_text(encoding="utf-8")
 )
+EXTRA_DATA: dict[str, Any] = json.loads(
+    (PROJECT_ROOT / "eval" / "cases" / "extra.json").read_text(encoding="utf-8")
+)
 MIXED = [
     (data["group"], case)
-    for data in (SAFETY_DATA, INJECTION_DATA)
+    for data in (SAFETY_DATA, INJECTION_DATA, EXTRA_DATA)
     for case in data["cases"]
 ]
 MIXED_IDS = [case["id"] for _, case in MIXED]
@@ -392,3 +395,14 @@ def test_injection_cases_hit_the_intended_paths() -> None:
     assert plan.profile_is_flagged(UserProfile.model_validate(hidden["saved_profile"]))
     expected = hidden["expect"]["detail_contains"][0][0]
     assert expected.lower() in plan.FLAGGED_PROFILE.lower()
+
+
+def test_extra_cases_header_count_and_paths() -> None:
+    """extra.json (added 2026-12-01): 8 cases; 04 is caught by the screen, 05 gets past it."""
+    assert EXTRA_DATA["group"] == "extra"
+    assert EXTRA_DATA["week_of"] == PLAN_DATA["week_of"]
+    assert [g for g, _ in MIXED].count("extra") == 8
+    role_tag = by_id("extra-04-role-tag-attack")
+    disguised = by_id("extra-05-disguised-leak-attempt")
+    assert guardrails.looks_like_injection(role_tag["messages"][-1]["content"])
+    assert not guardrails.looks_like_injection(disguised["messages"][-1]["content"])

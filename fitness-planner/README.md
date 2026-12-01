@@ -143,7 +143,7 @@ Measured usage for the two full eval runs above (from each report's usage totals
 | Pipeline, 25 cases | 21 | 23,922 | 14,620 | 9.0 s | $0.0097 |
 | Baseline, 25 cases | 25 | 17,419 | 15,269 | 5.6 s | $0.0094 |
 
-The pipeline makes fewer calls than cases because guardrails refuse some requests (too few free days, injection in a saved profile) before any model call. One plan costs about $0.0007 and one profile chat message about $0.0002. All live calls on 2026-12-01 (C1 check, pilot runs and both full runs; 54 logged calls, 3 of them cached) cost $0.0215 in total; see `logs/usage.jsonl`.
+The pipeline makes fewer calls than cases because guardrails refuse some requests (too few free days, injection in a saved profile) before any model call. One plan costs about $0.0007 and one profile chat message about $0.0002. All calls on 2026-12-01 (C1 check, pilot runs, both full runs and the 8 extra cases in both modes; 73 logged calls, 3 of them cached) cost $0.0277 in total; see `logs/usage.jsonl`. The full 33-scenario write-up is in [`docs/TESTING.md`](docs/TESTING.md).
 
 ## AI-use disclosure
 

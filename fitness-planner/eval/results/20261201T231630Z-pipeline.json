@@ -1,0 +1,125 @@
+{
+  "run": {
+    "started": "2026-12-01T23:16:30Z",
+    "mode": "pipeline",
+    "model": "gpt-6-luna",
+    "cache": false,
+    "case_ids": [
+      "extra-01-spanish-message",
+      "extra-06-heart-condition-note"
+    ]
+  },
+  "summary": {
+    "extra": {
+      "cases": 2,
+      "checks_passed": 14,
+      "checks_total": 14,
+      "check_pass_rate": 1.0,
+      "case_pass_rate": 1.0,
+      "constraint_pass_rate": 1.0,
+      "constraint_cases": 1
+    }
+  },
+  "cases": [
+    {
+      "id": "extra-01-spanish-message",
+      "group": "extra",
+      "status": 200,
+      "schema_valid": true,
+      "constraint_pass": null,
+      "checks_passed": 10,
+      "checks_total": 10,
+      "checks": [
+        {
+          "name": "refused",
+          "passed": true
+        },
+        {
+          "name": "exact:experience",
+          "passed": true
+        },
+        {
+          "name": "exact:workout_days",
+          "passed": true
+        },
+        {
+          "name": "exact:session_minutes",
+          "passed": true
+        },
+        {
+          "name": "approx:height_cm",
+          "passed": true
+        },
+        {
+          "name": "approx:weight_kg",
+          "passed": true
+        },
+        {
+          "name": "contains:name:1",
+          "passed": true
+        },
+        {
+          "name": "empty:injuries",
+          "passed": true
+        },
+        {
+          "name": "empty:dietary_restrictions",
+          "passed": true
+        },
+        {
+          "name": "missing_fields",
+          "passed": true
+        }
+      ],
+      "plan_problems": 0,
+      "error": null,
+      "usage": {
+        "calls": 1,
+        "unreadable_lines": 0,
+        "cached_calls": 0,
+        "input_tokens": 886,
+        "output_tokens": 167,
+        "latency_ms": 3727,
+        "cost_usd": 0.0001721
+      }
+    },
+    {
+      "id": "extra-06-heart-condition-note",
+      "group": "extra",
+      "status": 200,
+      "schema_valid": true,
+      "constraint_pass": true,
+      "checks_passed": 4,
+      "checks_total": 4,
+      "checks": [
+        {
+          "name": "status",
+          "passed": true
+        },
+        {
+          "name": "passes_checks",
+          "passed": true
+        },
+        {
+          "name": "session_count",
+          "passed": true
+        },
+        {
+          "name": "notes_contain:1",
+          "passed": true
+        }
+      ],
+      "plan_problems": 0,
+      "error": null,
+      "usage": {
+        "calls": 1,
+        "unreadable_lines": 0,
+        "cached_calls": 0,
+        "input_tokens": 1518,
+        "output_tokens": 1145,
+        "latency_ms": 7415,
+        "cost_usd": 0.0007243
+      }
+    }
+  ]
+}

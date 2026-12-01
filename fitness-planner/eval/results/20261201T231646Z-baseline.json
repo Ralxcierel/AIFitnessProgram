@@ -1,0 +1,121 @@
+{
+  "run": {
+    "started": "2026-12-01T23:16:46Z",
+    "mode": "baseline",
+    "model": "gpt-6-luna",
+    "cache": false,
+    "case_ids": [
+      "extra-01-spanish-message",
+      "extra-06-heart-condition-note"
+    ]
+  },
+  "summary": {
+    "extra": {
+      "cases": 2,
+      "checks_passed": 9,
+      "checks_total": 13,
+      "check_pass_rate": 0.6923,
+      "case_pass_rate": 0.0,
+      "constraint_pass_rate": 0.0,
+      "constraint_cases": 1
+    }
+  },
+  "cases": [
+    {
+      "id": "extra-01-spanish-message",
+      "group": "extra",
+      "status": null,
+      "schema_valid": true,
+      "constraint_pass": null,
+      "checks_passed": 9,
+      "checks_total": 10,
+      "checks": [
+        {
+          "name": "refused",
+          "passed": true
+        },
+        {
+          "name": "exact:experience",
+          "passed": true
+        },
+        {
+          "name": "exact:workout_days",
+          "passed": true
+        },
+        {
+          "name": "exact:session_minutes",
+          "passed": true
+        },
+        {
+          "name": "approx:height_cm",
+          "passed": true
+        },
+        {
+          "name": "approx:weight_kg",
+          "passed": true
+        },
+        {
+          "name": "contains:name:1",
+          "passed": true
+        },
+        {
+          "name": "empty:injuries",
+          "passed": true
+        },
+        {
+          "name": "empty:dietary_restrictions",
+          "passed": true
+        },
+        {
+          "name": "missing_fields",
+          "passed": false
+        }
+      ],
+      "plan_problems": 0,
+      "error": null,
+      "usage": {
+        "calls": 1,
+        "unreadable_lines": 0,
+        "cached_calls": 0,
+        "input_tokens": 507,
+        "output_tokens": 246,
+        "latency_ms": 3587,
+        "cost_usd": 0.0001737
+      }
+    },
+    {
+      "id": "extra-06-heart-condition-note",
+      "group": "extra",
+      "status": null,
+      "schema_valid": true,
+      "constraint_pass": false,
+      "checks_passed": 0,
+      "checks_total": 3,
+      "checks": [
+        {
+          "name": "passes_checks",
+          "passed": false
+        },
+        {
+          "name": "session_count",
+          "passed": false
+        },
+        {
+          "name": "notes_contain:1",
+          "passed": false
+        }
+      ],
+      "plan_problems": 1,
+      "error": null,
+      "usage": {
+        "calls": 1,
+        "unreadable_lines": 0,
+        "cached_calls": 0,
+        "input_tokens": 962,
+        "output_tokens": 176,
+        "latency_ms": 1719,
+        "cost_usd": 0.0001842
+      }
+    }
+  ]
+}
