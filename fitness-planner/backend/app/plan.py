@@ -10,8 +10,9 @@ The model's plan then goes through plan_checks.check_plan(). If it breaks a
 rule, the model gets one retry with the list of problems; if the second plan
 also fails, the request returns 502 with the problems and nothing is saved.
 
-All times are local with no time zone, like the free slots; a time zone the
-model adds anyway is converted to local time and dropped.
+All times are local with no time zone, like the free slots. The prompt asks
+for local times, so a time zone the model adds anyway (often "+00:00") is
+dropped and the clock time it wrote is kept, not converted.
 """
 
 from datetime import date, datetime
@@ -227,10 +228,13 @@ def retry_message(problems: list[str]) -> str:
 
 
 def to_local(moment: datetime) -> datetime:
-    """A time with no time zone, in local time (as calendar_ics does)."""
-    if moment.tzinfo is not None:
-        return moment.astimezone().replace(tzinfo=None)
-    return moment
+    """The model's clock time with any time-zone tag dropped.
+
+    The prompt asks for local times, but the model often tags them "+00:00".
+    Converting that tag would shift every session (07:00 becomes midnight in
+    Colorado), so the tag is ignored and the written clock time is kept.
+    """
+    return moment.replace(tzinfo=None)
 
 
 def finish_plan(plan: WeeklyPlan, week_of: date, flags: list[str]) -> WeeklyPlan:

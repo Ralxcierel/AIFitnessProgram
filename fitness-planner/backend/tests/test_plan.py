@@ -325,7 +325,7 @@ def test_no_health_note_without_flags(model: FakeModel, client: TestClient) -> N
 
 
 @pytest.mark.parametrize("offset_hours", [0, -7, 5.5])
-def test_session_times_with_a_time_zone_become_local(
+def test_session_times_keep_clock_time_and_drop_time_zone(
     offset_hours: float,
     model: FakeModel,
     client: TestClient,
@@ -339,7 +339,7 @@ def test_session_times_with_a_time_zone_become_local(
     body = WeeklyPlan.model_validate(client.post(PLAN_URL).json())
     [saved] = body.sessions
     assert saved.start.tzinfo is None and saved.end.tzinfo is None
-    assert saved.start == aware.start.astimezone().replace(tzinfo=None)
+    assert saved.start == aware.start.replace(tzinfo=None)
     assert saved.end - saved.start == timedelta(minutes=45)
 
 
@@ -444,10 +444,9 @@ def test_model_failure_on_the_retry_is_502(
 
 
 def test_checks_run_on_local_times(model: FakeModel, client: TestClient) -> None:
-    # 06:00 local on Monday, written as the same moment in UTC. It fits the
-    # 06:00-09:00 free slot only after conversion to local time.
-    local = datetime(2026, 11, 23, 6, 0)
-    utc_start = local.astimezone().astimezone(timezone.utc)
+    # 06:00 on Monday tagged "+00:00", as the real model writes it. It fits
+    # the 06:00-09:00 free slot because the tag is dropped, not converted.
+    utc_start = datetime(2026, 11, 23, 6, 0, tzinfo=timezone.utc)
     aware = session(0, 6).model_copy(
         update={"start": utc_start, "end": utc_start + timedelta(minutes=45)}
     )
@@ -457,7 +456,8 @@ def test_checks_run_on_local_times(model: FakeModel, client: TestClient) -> None
     result = client.post(PLAN_URL)
     assert result.status_code == 200
     assert len(model.calls) == 1  # passed the checks without a retry
-    assert WeeklyPlan.model_validate(result.json()).sessions[0].start == local
+    saved = WeeklyPlan.model_validate(result.json()).sessions[0].start
+    assert saved == datetime(2026, 11, 23, 6, 0)
 
 
 @pytest.mark.parametrize(

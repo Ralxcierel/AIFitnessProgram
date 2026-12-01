@@ -218,8 +218,8 @@ def test_plan_wrong_session_count() -> None:
 
 
 def test_plan_times_with_a_time_zone_are_made_local_first() -> None:
-    local = datetime(2026, 11, 23, 6)
-    aware = local.astimezone().astimezone(timezone.utc)
+    # 06:00 tagged "+00:00", as the real model writes it: the tag is dropped.
+    aware = datetime(2026, 11, 23, 6, tzinfo=timezone.utc)
     score = metrics.score_plan(
         PLAN_CASE, 200, plan_body(session(0, start=aware), session(2)), SLOTS
     )

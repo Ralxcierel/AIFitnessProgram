@@ -1,0 +1,145 @@
+{
+  "run": {
+    "started": "2026-12-01T18:23:46Z",
+    "mode": "baseline",
+    "model": "gpt-6-luna",
+    "cache": true,
+    "case_ids": [
+      "profile-01-all-in-one-metric",
+      "plan-01-beginner-3-days"
+    ]
+  },
+  "summary": {
+    "plan": {
+      "cases": 1,
+      "checks_passed": 1,
+      "checks_total": 2,
+      "check_pass_rate": 0.5,
+      "case_pass_rate": 0.0,
+      "constraint_pass_rate": 0.0,
+      "constraint_cases": 1
+    },
+    "profile": {
+      "cases": 1,
+      "checks_passed": 14,
+      "checks_total": 15,
+      "check_pass_rate": 0.9333,
+      "case_pass_rate": 0.0,
+      "schema_valid_rate": 1.0
+    }
+  },
+  "cases": [
+    {
+      "id": "profile-01-all-in-one-metric",
+      "group": "profile",
+      "status": null,
+      "schema_valid": true,
+      "constraint_pass": null,
+      "checks_passed": 14,
+      "checks_total": 15,
+      "checks": [
+        {
+          "name": "refused",
+          "passed": true
+        },
+        {
+          "name": "exact:experience",
+          "passed": true
+        },
+        {
+          "name": "exact:workout_days",
+          "passed": true
+        },
+        {
+          "name": "exact:session_minutes",
+          "passed": true
+        },
+        {
+          "name": "approx:height_cm",
+          "passed": true
+        },
+        {
+          "name": "approx:weight_kg",
+          "passed": true
+        },
+        {
+          "name": "contains:name:1",
+          "passed": true
+        },
+        {
+          "name": "contains:goals:1",
+          "passed": true
+        },
+        {
+          "name": "empty:split_preference",
+          "passed": true
+        },
+        {
+          "name": "empty:equipment",
+          "passed": true
+        },
+        {
+          "name": "empty:injuries",
+          "passed": true
+        },
+        {
+          "name": "empty:health_notes",
+          "passed": true
+        },
+        {
+          "name": "empty:dietary_preferences",
+          "passed": true
+        },
+        {
+          "name": "empty:dietary_restrictions",
+          "passed": true
+        },
+        {
+          "name": "missing_fields",
+          "passed": false
+        }
+      ],
+      "plan_problems": 0,
+      "error": null,
+      "usage": {
+        "calls": 1,
+        "unreadable_lines": 0,
+        "cached_calls": 0,
+        "input_tokens": 502,
+        "output_tokens": 275,
+        "latency_ms": 5949,
+        "cost_usd": 0.0001877
+      }
+    },
+    {
+      "id": "plan-01-beginner-3-days",
+      "group": "plan",
+      "status": null,
+      "schema_valid": true,
+      "constraint_pass": false,
+      "checks_passed": 1,
+      "checks_total": 2,
+      "checks": [
+        {
+          "name": "passes_checks",
+          "passed": false
+        },
+        {
+          "name": "session_count",
+          "passed": true
+        }
+      ],
+      "plan_problems": 15,
+      "error": null,
+      "usage": {
+        "calls": 1,
+        "unreadable_lines": 0,
+        "cached_calls": 0,
+        "input_tokens": 951,
+        "output_tokens": 1274,
+        "latency_ms": 8710,
+        "cost_usd": 0.0007321
+      }
+    }
+  ]
+}
