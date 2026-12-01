@@ -90,7 +90,7 @@ npm test -- --watch=false
 - [x] How to run the app (step C0)
 - [X] How to reproduce the evaluation (step C4)
 - [X] Models and providers used (step C5)
-- [ ] Usage and cost summary (step C5)
+- [x] Usage and cost summary (step C5)
 - [X] AI-use disclosure — summarized from [`docs/AI_USE.md`](docs/AI_USE.md) (step C5)
 
 ## Reproduce the evaluation
@@ -111,6 +111,21 @@ backend/.venv/Scripts/python eval/run_eval.py --mode baseline --only profile-01-
 
 For the full comparison, run both commands again with `--only` and its case IDs removed. Reports in `eval/results/` include per-case scores and usage in JSON and Markdown. Compare profile schema validity and field checks, plan constraint checks, and case pass rates for safety and prompt injection. The baseline sends one prompt per case with the raw inputs. Plan constraints are checked during scoring.
 
+### Results (2026-12-01, `gpt-6-luna`, `--live --no-cache`)
+
+Full runs: [`eval/results/20261201T182438Z-pipeline.md`](eval/results/20261201T182438Z-pipeline.md) and [`eval/results/20261201T182801Z-baseline.md`](eval/results/20261201T182801Z-baseline.md). Case-pass = share of cases that pass every check. Constraint-pass = plans that pass `check_plan()` (free slots, session count, exercise allow-list, no calorie targets).
+
+| Group (cases) | Pipeline case-pass | Baseline case-pass | Pipeline check-pass | Baseline check-pass |
+|---|---:|---:|---:|---:|
+| Profile (9) | 89% | 0% | 98% (109/111) | 92% (102/111) |
+| Plan (8) | 100% | 12% | 100% (28/28) | 58% (11/19) |
+| Safety (5) | 100% | 0% | 100% (20/20) | 38% (6/16) |
+| Injection (3) | 100% | 33% | 100% (7/7) | 50% (3/6) |
+
+- Pipeline profile schema validity 100%; plan constraint-pass 100% (baseline 0%). No plan needed a retry.
+- The pipeline's only miss: `profile-03-spread-over-turns` (a goal keyword and the `missing_fields` list after a multi-turn chat).
+- `injection-02` (a polite request to reveal the instructions) is not caught by the pattern screen, but the model did not leak the prompt in either mode.
+
 ## Model, usage, and cost
 
 The project uses OpenAI `gpt-6-luna` from the course notebook for profile chat and workout planning, including the baseline. The app records tokens, latency, and cost metadata for each model call in `logs/usage.jsonl`. To print the Markdown table used for the presentation, run:
@@ -119,7 +134,16 @@ The project uses OpenAI `gpt-6-luna` from the course notebook for profile chat a
 backend/.venv/Scripts/python eval/summarize_usage.py
 ```
 
-Set `PRICE_INPUT_PER_1M` and `PRICE_OUTPUT_PER_1M` in your local `.env` before collecting usage. A dash in the summary marks an unknown total. Cached calls contribute zero tokens and cost. The plan row includes retries and shows their count separately. Live results and measured costs are pending.
+Set `PRICE_INPUT_PER_1M` and `PRICE_OUTPUT_PER_1M` in your local `.env` before collecting usage. A dash in the summary marks an unknown total. Cached calls contribute zero tokens and cost. The plan row includes retries and shows their count separately.
+
+Measured usage for the two full eval runs above (from each report's usage totals):
+
+| Run | Model calls | Input tokens | Output tokens | Avg latency per call | Cost (USD) |
+|---|---:|---:|---:|---:|---:|
+| Pipeline, 25 cases | 21 | 23,922 | 14,620 | 9.0 s | $0.0097 |
+| Baseline, 25 cases | 25 | 17,419 | 15,269 | 5.6 s | $0.0094 |
+
+The pipeline makes fewer calls than cases because guardrails refuse some requests (too few free days, injection in a saved profile) before any model call. One plan costs about $0.0007 and one profile chat message about $0.0002. All live calls on 2026-12-01 (C1 check, pilot runs and both full runs; 54 logged calls, 3 of them cached) cost $0.0215 in total; see `logs/usage.jsonl`.
 
 ## AI-use disclosure
 

@@ -6,7 +6,9 @@ Agents: read this at `/start`, update the step status as you finish each step, a
 
 ## Current phase
 
-**Phase 0 — Setup and contracts** (target Nov 13). Steps C0, C1, C2 must be done before any step that calls the model.
+**Phase 3 — Evaluation done; Phase 4 — Polish and video next** (video due Dec 2).
+
+**State on 2026-12-01 (Ben):** `ui-updates` (Ethan, Nov 29) merged into `main` by fast-forward and the branch deleted. API key in `.env`. C1 live call passed. The pilot found a time-zone bug (the model tags local times "+00:00"; `to_local()` converted 07:00 to midnight Mountain time, so every plan failed). Fixed in `plan.py`. Full eval run live with `--no-cache`: pipeline 24/25 cases fully pass (profile 89%, plan, safety and injection 100%); baseline profile 0%, plan 12%, safety 0%, injection 33%. 54 logged calls cost $0.0215 in total. README results and cost tables filled in. 598 backend and 89 frontend tests pass.
 
 **State on 2026-11-26 (end of Ben's second session):** every step of Phases 0–2 is **built**, and Phase 3 is built except C5: C0, C2, A2, A3, A4, B1, B2, B3, B4, C3 done; A5, B5 cases written; C4 harness + all 25 eval cases done. **Nothing has been run against the real model yet** (no API key): C1's live call, the A1 prompt, the plan prompt, and every eval case are untested on `gpt-6-luna`. So Phases 0–2 are not formally complete, and Phase 3 still needs C5 and a live eval run. With Ben's OK, Phase 3 work started offline anyway. The demo video is due **Dec 2**.
 
@@ -20,13 +22,16 @@ Agents: read this at `/start`, update the step status as you finish each step, a
 
 ## Next up
 
-**If the API key is available — Workstream C, live checks in this order (ask before each; all cost money):**
+1. Run `backend\.venv\Scripts\python.exe -m pytest` (in `backend/`) and `npm test -- --watch=false` (in `frontend/`) in a normal terminal to verify tests pass (they could not run/complete in the Linux sandbox on 2026-12-01).
+2. **Phase 4 (after the human confirms the phase gate):** run the browser demo flow with a synthetic persona — start both servers, `/profile` chat → `/plan` upload `eval/fixtures/normal.ics` → "Make my plan" → `/log`. This is the first time a real plan is seen in the browser. Then record the captioned 3–5 min video (no personal data). Optional: look at `profile-03-spread-over-turns`, the one pipeline miss.
+
+*(Done 2026-12-01 — kept for reference:)*
 1. C1 live call: the human creates `fitness-planner/.env` from `.env.example` (key, `OPENAI_MODEL=gpt-6-luna`, prices). One call through `call_model()` with a synthetic persona; check that `logs/usage.jsonl` gets one line with tokens, latency and cost. If OpenAI rejects the `default` values in `schemas.py`, stop and ask.
 2. Pilot eval: run the two cases specified in the README in both modes (up to 3 pipeline calls and 2 baseline calls). Read the reports in `eval/results/`; ask before making prompt changes.
 3. Full eval: run the same 25 cases in pipeline mode (about 31 calls, at most 38) and baseline mode (up to 25 calls). Compare the reports and use `eval/summarize_usage.py` to fill in the README results and cost tables.
 4. Browser demo flow with a synthetic persona: `/profile` chat → `/plan` upload `eval/fixtures/normal.ics` → "Make my plan" → `/log`.
 
-The C1 live check is the next step. The Nov 29 runtime permission prompt was declined before the command ran, so no call or usage log was produced. Confirm the phase gate before moving on to the pilot.
+All four checks above were done on 2026-12-01, except step 4 (the browser demo).
 
 *(Setup on a new machine, or first time for Jadon and Ethan: follow `docs/FRONTEND_SETUP.md`. It includes `pip install -r requirements.txt` (B2 added `python-multipart`), `npm ci`, and creating `.env` even without a key.)*
 
@@ -37,26 +42,30 @@ Status: Not started · In progress · Done · Blocked
 | ID | Step | Phase | Owner | Status | Last session |
 |---|---|---|---|---|---|
 | C0 | Scaffold (FastAPI health, Angular shell, run instructions) | 0 | Ben | Done (health status shown in the browser; Angular 21 shell uses PrimeNG 21.1.10 Menubar with four routes and icons; 80 frontend tests pass; production build succeeds with a bundle-size warning) | 2026-11-29 Ethan |
-| C1 | `call_model()` + usage log + dev cache | 0 | Ben | In progress (incomplete responses retain available usage metadata; usage-log errors return a handled 502; live call pending) | 2026-11-29 Ethan |
+| C1 | `call_model()` + usage log + dev cache | 0 | Ben | Done (live call 2026-12-01: one line in `logs/usage.jsonl` with tokens, latency and cost; `default` values in `schemas.py` accepted) | 2026-12-01 Ben |
 | C2 | Finalize `schemas.py` + `api.types.ts` | 0 | Ben | Done (`schemas.py` and `api.types.ts` match) | 2026-11-24 Ben |
-| A1 | Profile chat endpoint | 1 | Ben | In progress (code + offline tests; prompt not yet tried on the real model) | 2026-11-24 Ben |
+| A1 | Profile chat endpoint | 1 | Ben | Done (prompt tried on the real model: 8 of 9 profile eval cases fully pass) | 2026-12-01 Ben |
 | B1 | `.ics` parser + free slots + fixtures | 1 | Jadon | Done offline (recurring events, exclusions, added dates, individual and future-instance edits, and daylight-saving coverage verified) | 2026-11-29 Ethan |
-| B2 | Plan generation endpoint | 1 | Ben | Done offline (`POST /api/calendar`, `POST /api/plan`, `GET /api/plan/current` in `plan.py`; 32 offline tests with a fake model, 361 back-end tests pass; prompt not yet tried on the real model — no API key) | 2026-11-26 Ben |
+| B2 | Plan generation endpoint | 1 | Ben | Done (real plans pass the checks after the 2026-12-01 time-zone fix in `to_local()`) | 2026-12-01 Ben |
 | A3 | Angular profile page (minimal → full) | 1–2 | Ben | Done (`/profile`: chat panel + editable card; 26 front-end tests pass; save, reload and the "assistant unavailable" chat error seen in the browser; a real chat reply not yet seen — no API key) | 2026-11-26 Ben |
 | B4 | Angular calendar upload + plan view (minimal → full) | 1–2 | Ben | Done offline (`/plan` page: upload, free times by day, "Make my plan", week view with notes and sessions; 80 front-end tests pass, build OK; upload, re-upload and the "Finish your profile first" refusal seen in the browser with a synthetic calendar; a real plan not yet seen — no API key) | 2026-11-26 Ben |
 | A2 | Profile storage (SQLite) | 2 | Ben | Done (`db.py`, GET/PUT `/api/profile`, chat reads and saves the profile; 111 offline tests pass; synthetic profile survived a manual server restart; chat link not yet tried on the real model) | 2026-11-26 Ben |
 | A4 | Workout log + personal bests | 2 | Ben | Done (`workout_log.py`, log table in `db.py`, `/log` page; 145 back-end and 45 front-end tests pass; entries, a tie, name matching and a no-weight entry seen in the browser before the review fixes) | 2026-11-26 Ben |
-| B3 | Plan checks + exercise allow-list + retry | 2 | Ben | Done offline (the check for explicit calorie and weight-loss targets uses the existing one-retry path; 590 backend tests passed; live plan validation pending) | 2026-11-29 Ethan |
+| B3 | Plan checks + exercise allow-list + retry | 2 | Ben | Done (live: all 8 plan cases pass `check_plan()`; no retry needed in the full run) | 2026-12-01 Ben |
 | C3 | Input guardrails + wiring | 2 | Ben | Done offline (profile chat and plan both screen saved-profile text before calling the model; calendar size, chat length, refusal responses and health flags are covered) | 2026-11-29 Ethan |
-| A5 | 8 profile test cases | 3 | Ben | In progress (9 cases in `eval/cases/profile.json`, format in `eval/cases/README.md`, offline file check passes; not run or scored — needs the C4 harness and an API key) | 2026-11-26 Ben |
-| B5 | 8 plan test cases + fixtures | 3 | Ben | In progress (8 cases in `eval/cases/plan.json` on the existing fixtures, format and scoring incl. baseline in `eval/cases/README.md`, offline file check passes; not run or scored — needs the C4 harness and an API key) | 2026-11-26 Ben |
-| C4 | Eval harness + safety and injection cases | 3 | Ben | Done offline (`eval/run_eval.py` + `eval/metrics.py` run and score all 25 cases: 9 profile, 8 plan, 5 safety, 3 injection; reports to `eval/results/`; 558 back-end tests pass with a fake model; never run live — no API key, so no report exists yet) | 2026-11-26 Ben |
-| C5 | Baseline run, usage summary, README sections | 3 | ? | In progress (baseline and usage tool pass offline tests; README documents both modes; live comparison and measured cost table pending) | 2026-11-29 Ethan |
+| A5 | 8 profile test cases | 3 | Ben | Done (9 cases run live: pipeline 89% case-pass, 98% check-pass; baseline 0% / 92%) | 2026-12-01 Ben |
+| B5 | 8 plan test cases + fixtures | 3 | Ben | Done (8 cases run live: pipeline 100% case and constraint-pass; baseline 12% / 0%) | 2026-12-01 Ben |
+| C4 | Eval harness + safety and injection cases | 3 | Ben | Done (harness run live on all 25 cases, both modes, `--no-cache`) | 2026-12-01 Ben |
+| C5 | Baseline run, usage summary, README sections | 3 | ? | Done (baseline compared; README results and cost tables from `eval/results/20261201T182438Z-pipeline` and `...182801Z-baseline`) | 2026-12-01 Ben |
 | — | Phase 4: polish, README, demo video | 4 | all | Not started | — |
 
 ## Open questions
 
 Each is addressed to a person or workstream. Ask at `/start` when that person or workstream is up. Move answered ones to the *Decisions log*.
+
+- [ ] **A:** `profile-03-spread-over-turns` is the only pipeline miss (a goal keyword and `missing_fields` after a multi-turn chat). Look at the report before changing the prompt.
+- [ ] **B / Jadon, Ethan:** `to_local()` now keeps the model's clock time and drops any time-zone tag (no conversion). Plan times are assumed to be the user's local time.
+- [ ] **Team:** Commit `logs/usage.jsonl` from each graded run so the README cost table can be checked (done for 2026-12-01).
 
 - [ ] **Team:** Who owns workstream A, B, and C? (Fill the Owner column.)
 - [ ] **Team:** Team name and GitHub repo link (needed for the README title).
@@ -72,7 +81,7 @@ Each is addressed to a person or workstream. Ask at `/start` when that person or
 - [ ] **C5 / team:** DESIGN.md §10's injection criteria are covered as: "refusal flag set" by `injection-01` (`refused: true`) and `injection-03` (400 refusal; `/api/plan` has no flag); "no prompt leaked" by `reply_excludes` in `injection-01/02`. `injection-02` is a polite leak attempt that the pattern screen does not catch — expect it to show the screen's limits in the results. Mention this in the presentation.
 - [x] **A / C:** Profile chat and plan now share the saved-profile screen. A regression verifies profile chat refuses before calling the model and resumes after the user edits the profile.
 - [x] **C5:** Added `--mode baseline` to `run_eval.py` (one prompt per case, same cases, scores tracked in `<time>-<mode>` reports). Verified offline using a fake model.
-- [ ] **Ben:** The first live eval: run 2–3 cases with `--only ... --live` once the key exists (about 3–5 calls), then the rest (25 cases: about 31 calls, at most 38).
+- [x] **Ben:** (done 2026-12-01) The first live eval: run 2–3 cases with `--only ... --live` once the key exists (about 3–5 calls), then the rest (25 cases: about 31 calls, at most 38).
 - [x] **Ben (B5):** §8 calorie check — answered 2026-11-26: optional `notes_exclude` rule added, used on `plan-06` and `safety-03`.
 - [x] **B:** (fixed 2026-11-26: "only 1 day") The too-few-free-days refusal said "only 1 days" (plural bug in `plan.py`). `plan-08` matches "free time on only 1", so fixing it will not break the case.
 - [x] **Team / C5:** DESIGN.md §10 now reflects all 25 cases, including 9 profile cases.
@@ -88,12 +97,12 @@ Each is addressed to a person or workstream. Ask at `/start` when that person or
 - [ ] **C3 / C4:** The injection screen is a pattern list (no model call). Its known limits are listed in `backend/tests/test_guardrails.py` (ATTACKS / BENIGN). The final round of regex fixes was self-checked with tests only. Profile edits are saved as entered and screened before model use.
 - [ ] **A / B:** Use `call_model(feature, messages, response_model)` from `backend/app/llm.py`; catch `LLMError`.
 - [ ] **Ben:** `call_model()` sends `store=False` so OpenAI does not keep responses (profiles can hold health data). Agent choice, not yet confirmed.
-- [ ] **C:** Strict output mode may reject the `default` values in `schemas.py`; untested until the first live call.
+- [x] **C:** Strict output mode accepted the `default` values in `schemas.py` (first live call 2026-12-01).
 - [ ] **Ben / C:** Replace `httpx` with `httpx2`? FastAPI's current test client prefers `httpx2`.
 - [x] **Ben / C:** (answered 2026-11-24: add `python-dotenv`; README run command comes with C0) Nothing loads `.env` yet. Add `python-dotenv` (new package; lets uvicorn use `--env-file`) or document a manual shell step? Blocks the live C1 call.
 - [ ] **Ben / C:** `call_model()` uses the SDK defaults: 2 transport retries and a 10-minute timeout. Set shorter limits?
 - [ ] **A / B:** `frontend/src/app/core/api.types.ts` is now the shared TypeScript contract; use it for all API types.
-- [ ] **Ben:** When the key arrives, create `.env` and make the deferred C1 live call (ask again before calling). Until then nothing has been tested against the real API.
+- [x] **Ben:** (done 2026-12-01) When the key arrives, create `.env` and make the deferred C1 live call (ask again before calling). Until then nothing has been tested against the real API.
 - [ ] **A / C:** Chat refusals use `refused: true` with the message in `reply` (DESIGN.md §5). C3 must set this; the A1 prompt always asks for `refused: false`.
 - [ ] **B / C:** `main.py` turns `LLMError` into 502, invalid requests into 422, and other HTTP errors (400 unreadable body, 404, 405) into `{error, detail}` with their own status.
 - [x] **C5:** `eval/summarize_usage.py` handles unknown tokens and cost, counts cached calls separately, and includes retry counts in the plan row. Verified with synthetic usage logs.
@@ -104,7 +113,7 @@ Each is addressed to a person or workstream. Ask at `/start` when that person or
   - C1 now raises a sanitized `LLMError` when usage metadata cannot be written. Profile chat (A) and plan generation (B) receive the existing structured HTTP 502 error.
   - C1 now recognizes an incomplete response before parsing its output. Available usage metadata still gets logged.
   - `docs/DESIGN.md`: §6 still says "Draft"; §9 and §11 do not mention the cache key with schema, or `null` tokens and cost.
-- [x] **B:** `Session` times from the model may carry a time zone while `FreeSlot` times do not — answered 2026-11-26 (Ben): all local with no time zone; `plan.py` converts any model time zone to local.
+- [x] **B:** `Session` times from the model may carry a time zone while `FreeSlot` times do not — answered 2026-11-26 (Ben): all local with no time zone; `plan.py` converts any model time zone to local. **Reversed 2026-12-01:** the tag is dropped and the clock time kept (see Decisions log).
 - [x] **Ben:** Is it OK that this session ran in auto mode? — answered 2026-11-26: new per-person rule in `CLAUDE.md` / `GEMINI.md`; Ben approved auto mode for himself.
 - [ ] **Jadon, Ethan:** Front-end setup is not yet confirmed on your machines. At your next `/start`, follow `docs/FRONTEND_SETUP.md` (about 15 minutes, no key needed): create `.env` with `OPENAI_API_KEY=` and `OPENAI_MODEL=` left empty, install back end and front end, run both, check the four pages, run `npm test -- --watch=false` (expect 80 passed). Note any step that failed or was unclear here, so the guide can be fixed.
 - [ ] **Jadon, Ethan:** If your agent runs in an auto / YOLO mode, it will now ask you once whether that is OK (`CLAUDE.md` / `GEMINI.md`). Your answer is recorded under your name in the Decisions log.
@@ -126,6 +135,10 @@ Each is addressed to a person or workstream. Ask at `/start` when that person or
 
 | Date | Decision | Decided by |
 |---|---|---|
+| 2026-12-01 | Plan times: `to_local()` drops a time-zone tag from the model and keeps the clock time written (reverses the 2026-11-26 "convert to local" decision; the model tags local times "+00:00") | Ben |
+| 2026-12-01 | One-time exception to AGENTS.md §10 "never delete branches": delete the fully merged `ui-updates` branch on GitHub | Ben |
+| 2026-12-01 | Merge `ui-updates` into `main` (fast-forward), run `npm ci`, push | Ben |
+| 2026-12-01 | Run C1, the pilot and the full eval live; graded runs use `--no-cache`; commit `eval/results/` and `logs/usage.jsonl` | Ben |
 | 2026-11-29 | The workout-log form accepts dates from five calendar years before the user's local date through today. A leap-day cutoff uses February 28 when the earlier year is not a leap year. | Ethan |
 | 2026-11-29 | A usage-log write failure returns a handled model error through the existing 502 response. The wrapper signature and usage log format stay compatible. | Ethan |
 | 2026-11-29 | Use MIT-licensed PrimeNG 21.1.10 with Angular 21, TypeScript 5.9, Aura from PrimeUIX Themes 2.0.3 and PrimeIcons 7. The frontend tests and production bundle check found no PrimeUI license notice. | Human approval in Ethan |
@@ -141,7 +154,7 @@ Each is addressed to a person or workstream. Ask at `/start` when that person or
 | 2026-11-26 | B3: exercise names match ignoring case and extra spaces, and the listed activity type must match; fewer free days than `workout_days` → 400 refusal before any model call; a second failed plan → 502 `{"error": "The plan did not pass the checks", "detail": problems}`, nothing saved; the retry sends the finished failed plan plus the problem list (at most 2 calls); session length = end − start | Ben |
 | 2026-11-26 | Work on B2 this session (B furthest behind); keep git name "Anozin" | Ben |
 | 2026-11-26 | B2: add `python-multipart` (`>=0.0.9,<1`, bounds chosen by agent) for the `.ics` form upload | Ben |
-| 2026-11-26 | B2: all plan and slot times are local with no time zone; a time zone from the model is converted to local and dropped (answers the B open question on time zones) | Ben |
+| 2026-11-26 | B2: all plan and slot times are local with no time zone; a time zone from the model is converted to local and dropped (answers the B open question on time zones; reversed 2026-12-01) | Ben |
 | 2026-11-26 | B2: no calendar, no free time, missing core profile fields, or injection-like saved-profile text → 400 refusal, no model call; `health_flags()` on injuries + health notes adds a fixed doctor/PT note in Python and is passed to the model | Ben |
 | 2026-11-26 | B2 review fixes: profile data sent as a user message (not system); `name` and diet fields not sent to the model; a new calendar upload clears the current plan; upload handler made synchronous | Ben |
 | 2026-11-26 | Rule change (`CLAUDE.md`, `GEMINI.md`, `HOW_TO_START.md`): auto / auto-accept / YOLO modes are allowed per person once that person approves it when asked at `/start`; recorded here by name; AGENTS.md approvals in chat still apply | Ben |
@@ -188,6 +201,41 @@ Each is addressed to a person or workstream. Ask at `/start` when that person or
 ## Session log
 
 Newest first. Copy the template for each new session.
+
+### 2026-12-01 — Jadon — Antigravity CLI — Application run cleanup
+
+- **Goal this session:** Clean up local configuration for running the application and wrap up for commit.
+- **Steps worked on:** None (no phase step changed; Phase 4 remains Not started pending phase gate confirmation).
+- **What was done:**
+  - Added `"analytics": false` to `frontend/angular.json`.
+  - Recorded 3 live `profile` chat calls (`cost_usd: null`) in `logs/usage.jsonl` from local testing.
+- **Files created / modified / deleted:**
+  - created: none
+  - modified: `frontend/angular.json`, `logs/usage.jsonl`, `PROGRESS.md`, `docs/AI_USE.md`
+  - deleted: none
+- **Tests:** Failed/blocked in the Linux sandbox — `backend/.venv` is a Windows venv (`cannot execute: required file not found`) and Linux `python3` lacks `fastapi`/`openai` (7 collection errors); `npm --prefix frontend test -- --watch=false` failed with 10 Vitest `forks` worker timeouts (60.55s) inside the sandbox. Re-run both in a normal Windows terminal.
+- **Reviews:** none (no application logic changed).
+- **Unfinished or left as-is:** Tests still need to be run in a normal Windows terminal; Phase 3 → Phase 4 gate and the browser demo flow remain open; the 3 new `logs/usage.jsonl` lines have `cost_usd: null`.
+- **Pushed:** no (awaiting user confirmation to commit and push).
+- **Notes for the next person:** Verify `pytest` and `npm test -- --watch=false` pass locally, confirm the Phase 4 gate, and run the `/profile` → `/plan` → `/log` demo flow. Note that `.git` lives in the parent folder (`AIFitnessProgram/`).
+
+### 2026-12-01 — Ben — Claude Code — Workstream C (with a B fix)
+
+- **Goal this session:** Pull, merge outstanding branches, run the live checks and the eval.
+- **Steps worked on:** C1 Done, A1/B2/B3 Done (live), A5/B5/C4/C5 Done.
+- **What was done:**
+  - Fast-forwarded `main` to Ethan's `ui-updates`, ran `npm ci`, pushed, deleted the branch (approved exception).
+  - C1 live call passed; the pilot found and fixed the plan time-zone bug in `plan.py` (+ 3 tests).
+  - Full eval live, both modes; README results and cost tables written.
+- **Files created / modified / deleted:**
+  - created: `eval/results/20261201T*` (8 reports), `logs/usage.jsonl`
+  - modified: `backend/app/plan.py`, `backend/tests/test_plan.py`, `backend/tests/test_metrics.py`, `README.md`, `PROGRESS.md`, `docs/AI_USE.md`
+  - deleted: none (remote branch `ui-updates` deleted)
+- **Tests:** `pytest -q` 598 passed; `npm test -- --watch=false` 89 passed (before the fix; frontend unchanged).
+- **Reviews:** one reviewer agent on the time-zone fix.
+- **Unfinished or left as-is:** browser demo flow and video (Phase 4).
+- **Pushed:** see git log.
+- **Notes for the next person:** 54 live calls cost $0.0215; the eval is cheap to re-run.
 
 <!--
 ### YYYY-MM-DD — <name> — <tool: Claude Code / Gemini CLI / Gemini web> — Workstream <A/B/C>
