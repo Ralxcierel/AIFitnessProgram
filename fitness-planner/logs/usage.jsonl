@@ -52,6 +52,9 @@
 {"ts": "2026-12-01T18:30:09Z", "feature": "eval-baseline-profile", "model": "gpt-6-luna", "input_tokens": 473, "output_tokens": 310, "latency_ms": 4770, "cost_usd": 0.0002023, "cached": false, "valid": true}
 {"ts": "2026-12-01T18:30:13Z", "feature": "eval-baseline-profile", "model": "gpt-6-luna", "input_tokens": 488, "output_tokens": 256, "latency_ms": 3960, "cost_usd": 0.0001768, "cached": false, "valid": true}
 {"ts": "2026-12-01T18:30:23Z", "feature": "eval-baseline-plan", "model": "gpt-6-luna", "input_tokens": 958, "output_tokens": 1518, "latency_ms": 10207, "cost_usd": 0.0008548, "cached": false, "valid": true}
+{"ts": "2026-12-01T21:20:45Z", "feature": "profile", "model": "gpt-6-luna", "input_tokens": 868, "output_tokens": 536, "latency_ms": 11588, "cost_usd": null, "cached": false, "valid": true}
+{"ts": "2026-12-01T21:23:10Z", "feature": "profile", "model": "gpt-6-luna", "input_tokens": 971, "output_tokens": 370, "latency_ms": 3475, "cost_usd": null, "cached": false, "valid": true}
+{"ts": "2026-12-01T21:23:21Z", "feature": "profile", "model": "gpt-6-luna", "input_tokens": 1055, "output_tokens": 190, "latency_ms": 1932, "cost_usd": null, "cached": false, "valid": true}
 {"ts": "2026-12-01T23:16:34Z", "feature": "profile", "model": "gpt-6-luna", "input_tokens": 886, "output_tokens": 167, "latency_ms": 3727, "cost_usd": 0.0001721, "cached": false, "valid": true}
 {"ts": "2026-12-01T23:16:41Z", "feature": "plan", "model": "gpt-6-luna", "input_tokens": 1518, "output_tokens": 1145, "latency_ms": 7415, "cost_usd": 0.0007243, "cached": false, "valid": true}
 {"ts": "2026-12-01T23:16:50Z", "feature": "eval-baseline-profile", "model": "gpt-6-luna", "input_tokens": 507, "output_tokens": 246, "latency_ms": 3587, "cost_usd": 0.0001737, "cached": false, "valid": true}
