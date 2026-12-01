@@ -22,7 +22,8 @@ Agents: read this at `/start`, update the step status as you finish each step, a
 
 ## Next up
 
-**Phase 4 (after the human confirms the phase gate):** run the browser demo flow with a synthetic persona — start both servers, `/profile` chat → `/plan` upload `eval/fixtures/normal.ics` → "Make my plan" → `/log`. This is the first time a real plan is seen in the browser. Then record the captioned 3–5 min video (no personal data). Optional: look at `profile-03-spread-over-turns`, the one pipeline miss.
+1. Run `backend\.venv\Scripts\python.exe -m pytest` (in `backend/`) and `npm test -- --watch=false` (in `frontend/`) in a normal terminal to verify tests pass (they could not run/complete in the Linux sandbox on 2026-12-01).
+2. **Phase 4 (after the human confirms the phase gate):** run the browser demo flow with a synthetic persona — start both servers, `/profile` chat → `/plan` upload `eval/fixtures/normal.ics` → "Make my plan" → `/log`. This is the first time a real plan is seen in the browser. Then record the captioned 3–5 min video (no personal data). Optional: look at `profile-03-spread-over-turns`, the one pipeline miss.
 
 *(Done 2026-12-01 — kept for reference:)*
 1. C1 live call: the human creates `fitness-planner/.env` from `.env.example` (key, `OPENAI_MODEL=gpt-6-luna`, prices). One call through `call_model()` with a synthetic persona; check that `logs/usage.jsonl` gets one line with tokens, latency and cost. If OpenAI rejects the `default` values in `schemas.py`, stop and ask.
@@ -200,6 +201,23 @@ Each is addressed to a person or workstream. Ask at `/start` when that person or
 ## Session log
 
 Newest first. Copy the template for each new session.
+
+### 2026-12-01 — Jadon — Antigravity CLI — Application run cleanup
+
+- **Goal this session:** Clean up local configuration for running the application and wrap up for commit.
+- **Steps worked on:** None (no phase step changed; Phase 4 remains Not started pending phase gate confirmation).
+- **What was done:**
+  - Added `"analytics": false` to `frontend/angular.json`.
+  - Recorded 3 live `profile` chat calls (`cost_usd: null`) in `logs/usage.jsonl` from local testing.
+- **Files created / modified / deleted:**
+  - created: none
+  - modified: `frontend/angular.json`, `logs/usage.jsonl`, `PROGRESS.md`, `docs/AI_USE.md`
+  - deleted: none
+- **Tests:** Failed/blocked in the Linux sandbox — `backend/.venv` is a Windows venv (`cannot execute: required file not found`) and Linux `python3` lacks `fastapi`/`openai` (7 collection errors); `npm --prefix frontend test -- --watch=false` failed with 10 Vitest `forks` worker timeouts (60.55s) inside the sandbox. Re-run both in a normal Windows terminal.
+- **Reviews:** none (no application logic changed).
+- **Unfinished or left as-is:** Tests still need to be run in a normal Windows terminal; Phase 3 → Phase 4 gate and the browser demo flow remain open; the 3 new `logs/usage.jsonl` lines have `cost_usd: null`.
+- **Pushed:** no (awaiting user confirmation to commit and push).
+- **Notes for the next person:** Verify `pytest` and `npm test -- --watch=false` pass locally, confirm the Phase 4 gate, and run the `/profile` → `/plan` → `/log` demo flow. Note that `.git` lives in the parent folder (`AIFitnessProgram/`).
 
 ### 2026-12-01 — Ben — Claude Code — Workstream C (with a B fix)
 
