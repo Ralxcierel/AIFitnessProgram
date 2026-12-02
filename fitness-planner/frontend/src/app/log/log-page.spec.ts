@@ -48,7 +48,14 @@ describe('LogPage', () => {
   };
   const field = (id: string): HTMLInputElement =>
     page().querySelector(`#${id}`) as HTMLInputElement;
+  const exerciseField = (): HTMLSelectElement =>
+    page().querySelector('#exercise') as HTMLSelectElement;
   const type = (id: string, value: string): void => {
+    if (id === 'exercise') {
+      exerciseField().value = value;
+      exerciseField().dispatchEvent(new Event('change'));
+      return;
+    }
     field(id).value = value;
     field(id).dispatchEvent(new Event('input'));
   };
@@ -68,6 +75,7 @@ describe('LogPage', () => {
     });
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(LogPage);
+    http.expectOne('/api/exercises').flush(['Squat', 'Push-up', 'Deadlift']);
   });
 
   afterEach(() => http.verify());
@@ -155,7 +163,7 @@ describe('LogPage', () => {
     yesterday.setDate(yesterday.getDate() - 1);
     const date = today(yesterday);
     type('date', date);
-    type('exercise', '  Squat ');
+    type('exercise', 'Squat');
     type('sets', '3');
     type('reps', '5');
     type('weight_kg', '62.5');
@@ -178,7 +186,7 @@ describe('LogPage', () => {
     expect(page().querySelector('table.bests')?.textContent).toContain('62.5');
     // Date and exercise stay for the next set; the numbers are cleared.
     expect(field('date').value).toBe(date);
-    expect(field('exercise').value).toBe('Squat');
+    expect(exerciseField().value).toBe('Squat');
     expect(field('sets').value).toBe('');
   });
 
@@ -194,7 +202,7 @@ describe('LogPage', () => {
 
   it('blocks bad values and does not post', async () => {
     await answerLoad([], []);
-    type('exercise', '   ');
+    type('exercise', '');
     type('sets', '0');
     type('reps', '2.5');
     type('weight_kg', '-1');
@@ -202,7 +210,7 @@ describe('LogPage', () => {
     http.expectNone({ method: 'POST', url: '/api/log' });
     const shown = await text();
     expect(shown).toContain('Please fix the highlighted fields first.');
-    expect(shown).toContain('Enter a name of up to 100 characters.');
+    expect(shown).toContain('Choose an exercise from the list.');
     expect(shown).toContain('From 0 to 1000 kg, or leave it empty.');
     expect(field('sets').getAttribute('aria-invalid')).toBe('true');
     expect(field('reps').getAttribute('aria-invalid')).toBe('true');
@@ -270,14 +278,10 @@ describe('LogPage', () => {
     expect(page().querySelector('table.entries')?.textContent).toContain('Squat');
   });
 
-  it('blocks an exercise name over 100 characters', async () => {
-    await answerLoad([], []);
-    expect(field('exercise').getAttribute('maxlength')).toBe('100');
-    type('exercise', 'x'.repeat(101));
-    type('sets', '1');
-    type('reps', '1');
-    submit();
-    http.expectNone({ method: 'POST', url: '/api/log' });
+  it('offers exercises from the server allow-list', async () => {
+    expect(Array.from(exerciseField().options).map((option) => option.textContent?.trim())).toEqual([
+      'Choose an exercise', 'Squat', 'Push-up', 'Deadlift',
+    ]);
   });
 
   it('shows the error the back end returns', async () => {

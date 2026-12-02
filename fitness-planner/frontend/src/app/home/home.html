@@ -1,6 +1,96 @@
-<h1>Fitness Planner</h1>
-@if (failed()) {
-  <p role="alert">Can't connect to the back end. Is it running on port 8000?</p>
-} @else {
-  <p role="status">Back end status: {{ status() }}</p>
-}
+<section class="welcome">
+  <div>
+    <p class="eyebrow">YOUR TRAINING OVERVIEW</p>
+    <h1>Fitness Planner</h1>
+    <p class="subheading">A clear view of your workouts, consistency, and progress.</p>
+  </div>
+  <div class="connection" [class.offline]="failed()">
+    <span class="status-dot" aria-hidden="true"></span>
+    @if (failed()) {
+      <span role="alert">Backend offline</span>
+    } @else {
+      <span role="status">System {{ status() }}</span>
+    }
+  </div>
+</section>
+
+<div class="dashboard-grid">
+  <section class="dashboard-card today-card" aria-labelledby="today-title">
+    <div class="card-heading">
+      <div><p class="eyebrow">DAILY SCHEDULE</p><h2 id="today-title">Today's workout</h2></div>
+      <span class="date-chip">{{ today }}</span>
+    </div>
+    @if (planFailed()) {
+      <p class="muted" role="alert">Couldn't load your current plan.</p>
+    } @else if (!plan()) {
+      <p class="muted">No workout plan yet. Create a plan from the Plan tab to see your schedule here.</p>
+    } @else if (!planCoversToday()) {
+      <p class="muted">Your saved plan starts {{ plan()?.week_of }} and does not include today. Create a current plan to see today's schedule.</p>
+    } @else {
+      @if (todaySession(); as session) {
+        <div class="session-focus">{{ session.focus }}</div>
+        <p class="session-time">{{ formatTime(session.start) }} – {{ formatTime(session.end) }}</p>
+        <ul class="exercise-list">
+          @for (exercise of session.exercises; track $index) {
+            <li><span>{{ exercise.name }}</span><small>{{ exercise.sets }} sets · {{ exercise.reps }} reps</small></li>
+          }
+        </ul>
+      } @else {
+        <div class="rest-state"><span class="rest-mark" aria-hidden="true">✦</span><div><strong>Rest day</strong><p>Recovery is part of the plan. Take it easy today.</p></div></div>
+      }
+    }
+  </section>
+
+  <section class="dashboard-card progress-card" aria-labelledby="progress-title">
+    <div class="card-heading">
+      <div><p class="eyebrow">PERFORMANCE</p><h2 id="progress-title">Exercise progress</h2></div>
+      <label class="exercise-picker">Exercise
+        <select [value]="selectedExercise()" (change)="selectExercise($any($event.target).value)" [disabled]="!exercises().length">
+          @for (exercise of exercises(); track exercise) { <option [value]="exercise">{{ exercise }}</option> }
+        </select>
+      </label>
+    </div>
+    @if (exerciseFailed()) {
+      <p class="muted" role="alert">Couldn't load the exercise list.</p>
+    } @else if (logFailed()) {
+      <p class="muted" role="alert">Couldn't load workout history.</p>
+    } @else if (progress().length) {
+      <div class="chart-summary"><span>{{ progressMetric() }}</span><strong>{{ displayValue(progress()[progress().length - 1].value) }}</strong></div>
+      <div class="chart" role="img" [attr.aria-label]="progressMetric() + ' progress for ' + selectedExercise()">
+        <div class="chart-bars">
+          @for (point of progress(); track point.date) {
+            <div class="bar-column">
+              <span class="bar-value">{{ displayValue(point.value) }}</span>
+              <div class="bar-track"><div class="bar-fill" [style.height.%]="point.heightPercent"></div></div>
+              <span class="bar-date">{{ point.label }}</span>
+            </div>
+          }
+        </div>
+      </div>
+    } @else {
+      <p class="muted">No history for this exercise yet. Log a workout to start tracking progress.</p>
+    }
+  </section>
+
+  <section class="dashboard-card records-card" aria-labelledby="records-title">
+    <div class="card-heading"><div><p class="eyebrow">MILESTONES</p><h2 id="records-title">Personal records</h2></div><span class="record-count">{{ bests().length }} records</span></div>
+    @if (bests().length) {
+      <div class="record-list">
+        @for (best of bests(); track best.exercise) {
+          <div class="record-row"><div><strong>{{ best.exercise }}</strong><small>{{ best.date }}</small></div><span>{{ best.best_weight_kg }} <small>kg</small></span></div>
+        }
+      </div>
+    } @else {
+      <p class="muted">No weighted personal records yet. Log an exercise with a weight to set one.</p>
+    }
+  </section>
+
+  <section class="dashboard-card summary-card" aria-labelledby="summary-title">
+    <p class="eyebrow">ACTIVITY</p><h2 id="summary-title">Training snapshot</h2>
+    <div class="summary-stats">
+      <div><strong>{{ entries().length }}</strong><span>Logged entries</span></div>
+      <div><strong>{{ exercises().length }}</strong><span>Available exercises</span></div>
+      <div><strong>{{ bests().length }}</strong><span>Personal records</span></div>
+    </div>
+  </section>
+</div>

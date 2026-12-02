@@ -8,6 +8,7 @@ from pydantic import Field, field_validator
 
 from . import db
 from .schemas import LogEntry, PersonalBest
+from .plan_checks import allowed_names
 
 MAX_EXERCISE_LENGTH = 100
 MAX_SETS_OR_REPS = 1000
@@ -37,6 +38,12 @@ class NewLogEntry(LogEntry):
 
 
 router = APIRouter()
+
+
+@router.get("/api/exercises")
+def exercises() -> list[str]:
+    """Exercise names shared by plan validation and the workout-log selector."""
+    return allowed_names()
 
 
 @router.post("/api/log")

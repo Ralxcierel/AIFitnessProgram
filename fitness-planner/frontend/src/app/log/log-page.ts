@@ -18,7 +18,6 @@ import { NumericEntry } from '../core/numeric-entry';
 import { LogService } from './log.service';
 
 /** Same limits as in backend/app/workout_log.py. */
-export const MAX_EXERCISE_LENGTH = 100;
 export const MAX_SETS_OR_REPS = 1000;
 export const MAX_WEIGHT_KG = 1000;
 
@@ -62,13 +61,6 @@ function optionalWeight(control: AbstractControl): ValidationErrors | null {
   return value === null || (value >= 0 && value <= MAX_WEIGHT_KG) ? null : { range: true };
 }
 
-/** Not blank after trimming, and at most MAX_EXERCISE_LENGTH characters. */
-function exerciseName(control: AbstractControl): ValidationErrors | null {
-  const name = (control.value as string).trim();
-  if (!name) return { required: true };
-  return name.length <= MAX_EXERCISE_LENGTH ? null : { tooLong: true };
-}
-
 /** Workout log page: add entries, see them, and see personal bests (Step A4). */
 @Component({
   selector: 'app-log-page',
@@ -80,12 +72,11 @@ export class LogPage {
   private readonly log = inject(LogService);
   private readonly destroyRef = inject(DestroyRef);
 
-  protected readonly maxLength = MAX_EXERCISE_LENGTH;
   protected readonly workoutDateRange = workoutDateRange;
 
   protected readonly form = new FormGroup({
     date: new FormControl(today(), { nonNullable: true, validators: [Validators.required, workoutDate] }),
-    exercise: new FormControl('', { nonNullable: true, validators: exerciseName }),
+    exercise: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     sets: new FormControl<number | null>(null, [
       Validators.required,
       wholeFrom(1, MAX_SETS_OR_REPS),
@@ -100,6 +91,9 @@ export class LogPage {
   /** Each push reloads the log; a newer reload cancels an older one. */
   private readonly reload = new Subject<void>();
 
+  protected readonly exercises = signal<string[]>([]);
+  protected readonly exerciseLoading = signal(true);
+  protected readonly exerciseLoadError = signal('');
   protected readonly entries = signal<LogEntry[]>([]);
   protected readonly bests = signal<PersonalBest[]>([]);
   protected readonly loading = signal(true);
@@ -109,6 +103,16 @@ export class LogPage {
   protected readonly addError = signal('');
 
   constructor() {
+    this.log.getExercises().pipe(takeUntilDestroyed()).subscribe({
+      next: (names) => {
+        this.exercises.set(names);
+        this.exerciseLoading.set(false);
+      },
+      error: (error: unknown) => {
+        this.exerciseLoadError.set(`Couldn't load the exercise list. ${errorText(error)}`);
+        this.exerciseLoading.set(false);
+      },
+    });
     // Old results no longer apply once the form changes.
     this.form.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => {
       this.addMessage.set('');

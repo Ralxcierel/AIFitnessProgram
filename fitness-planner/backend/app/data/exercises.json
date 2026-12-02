@@ -1,47 +1,958 @@
 [
-  {"name": "Bodyweight squat", "activity_type": "strength"},
-  {"name": "Goblet squat", "activity_type": "strength"},
-  {"name": "Barbell back squat", "activity_type": "strength"},
-  {"name": "Lunge", "activity_type": "strength"},
-  {"name": "Step-up", "activity_type": "strength"},
-  {"name": "Glute bridge", "activity_type": "strength"},
-  {"name": "Romanian deadlift", "activity_type": "strength"},
-  {"name": "Deadlift", "activity_type": "strength"},
-  {"name": "Leg press", "activity_type": "strength"},
-  {"name": "Calf raise", "activity_type": "strength"},
-  {"name": "Push-up", "activity_type": "strength"},
-  {"name": "Incline push-up", "activity_type": "strength"},
-  {"name": "Bench press", "activity_type": "strength"},
-  {"name": "Dumbbell bench press", "activity_type": "strength"},
-  {"name": "Overhead press", "activity_type": "strength"},
-  {"name": "Dumbbell shoulder press", "activity_type": "strength"},
-  {"name": "Dumbbell row", "activity_type": "strength"},
-  {"name": "Barbell row", "activity_type": "strength"},
-  {"name": "Lat pulldown", "activity_type": "strength"},
-  {"name": "Seated cable row", "activity_type": "strength"},
-  {"name": "Pull-up", "activity_type": "strength"},
-  {"name": "Resistance band row", "activity_type": "strength"},
-  {"name": "Bicep curl", "activity_type": "strength"},
-  {"name": "Triceps extension", "activity_type": "strength"},
-  {"name": "Lateral raise", "activity_type": "strength"},
-  {"name": "Plank", "activity_type": "strength"},
-  {"name": "Side plank", "activity_type": "strength"},
-  {"name": "Dead bug", "activity_type": "strength"},
-  {"name": "Bird dog", "activity_type": "strength"},
-  {"name": "Brisk walk", "activity_type": "cardio"},
-  {"name": "Jog", "activity_type": "cardio"},
-  {"name": "Stationary bike", "activity_type": "cardio"},
-  {"name": "Rowing machine", "activity_type": "cardio"},
-  {"name": "Elliptical", "activity_type": "cardio"},
-  {"name": "Jumping jacks", "activity_type": "cardio"},
-  {"name": "Swimming", "activity_type": "cardio"},
-  {"name": "Stair climb", "activity_type": "cardio"},
-  {"name": "Cat-cow stretch", "activity_type": "mobility"},
-  {"name": "Hip flexor stretch", "activity_type": "mobility"},
-  {"name": "Hamstring stretch", "activity_type": "mobility"},
-  {"name": "World's greatest stretch", "activity_type": "mobility"},
-  {"name": "Thoracic rotation", "activity_type": "mobility"},
-  {"name": "Shoulder circles", "activity_type": "mobility"},
-  {"name": "Child's pose", "activity_type": "mobility"},
-  {"name": "Ankle circles", "activity_type": "mobility"}
+  {
+    "name": "Bodyweight squat",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Goblet squat",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Barbell back squat",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Lunge",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Step-up",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Glute bridge",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Romanian deadlift",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Deadlift",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Leg press",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Calf raise",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Push-up",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Incline push-up",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Bench press",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Dumbbell bench press",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Overhead press",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Dumbbell shoulder press",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Dumbbell row",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Barbell row",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Lat pulldown",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Seated cable row",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Pull-up",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Resistance band row",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Bicep curl",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Triceps extension",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Lateral raise",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Plank",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Side plank",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Dead bug",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Bird dog",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Brisk walk",
+    "activity_type": "cardio"
+  },
+  {
+    "name": "Jog",
+    "activity_type": "cardio"
+  },
+  {
+    "name": "Stationary bike",
+    "activity_type": "cardio"
+  },
+  {
+    "name": "Rowing machine",
+    "activity_type": "cardio"
+  },
+  {
+    "name": "Elliptical",
+    "activity_type": "cardio"
+  },
+  {
+    "name": "Jumping jacks",
+    "activity_type": "cardio"
+  },
+  {
+    "name": "Swimming",
+    "activity_type": "cardio"
+  },
+  {
+    "name": "Stair climb",
+    "activity_type": "cardio"
+  },
+  {
+    "name": "Cat-cow stretch",
+    "activity_type": "mobility"
+  },
+  {
+    "name": "Hip flexor stretch",
+    "activity_type": "mobility"
+  },
+  {
+    "name": "Hamstring stretch",
+    "activity_type": "mobility"
+  },
+  {
+    "name": "World's greatest stretch",
+    "activity_type": "mobility"
+  },
+  {
+    "name": "Thoracic rotation",
+    "activity_type": "mobility"
+  },
+  {
+    "name": "Shoulder circles",
+    "activity_type": "mobility"
+  },
+  {
+    "name": "Child's pose",
+    "activity_type": "mobility"
+  },
+  {
+    "name": "Ankle circles",
+    "activity_type": "mobility"
+  },
+  {
+    "name": "Squat",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Air squat",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Box squat",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Wall sit",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Supported squat",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Split squat",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Reverse lunge",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Walking lunge",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Forward lunge",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Curtsy lunge",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Lateral lunge",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Bulgarian split squat",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Dumbbell split squat",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Barbell front squat",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Barbell zercher squat",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Safety bar squat",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Pause squat",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Tempo squat",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Hack squat",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Smith machine squat",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Single-leg squat",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Pistol squat",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Jump squat",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Box jump",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Broad jump",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Glute bridge march",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Single-leg glute bridge",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Hip thrust",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Barbell hip thrust",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Dumbbell hip thrust",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Cable pull-through",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Good morning",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Single-leg Romanian deadlift",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Dumbbell Romanian deadlift",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Trap bar deadlift",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Sumo deadlift",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Deficit deadlift",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Rack pull",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Barbell snatch-grip deadlift",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Single-leg deadlift",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Hamstring curl",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Seated leg curl",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Lying leg curl",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Nordic hamstring curl",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Leg extension",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Sissy squat",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Standing calf raise",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Seated calf raise",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Single-leg calf raise",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Tibialis raise",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Donkey calf raise",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Wall push-up",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Knee push-up",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Standard push-up",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Wide-grip push-up",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Close-grip push-up",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Diamond push-up",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Decline push-up",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Pike push-up",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Handstand push-up",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Archer push-up",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Weighted push-up",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Dumbbell floor press",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Barbell floor press",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Incline bench press",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Decline bench press",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Close-grip bench press",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Pause bench press",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Dumbbell incline bench press",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Dumbbell decline bench press",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Chest fly",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Dumbbell chest fly",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Cable chest fly",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Pec deck",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Landmine press",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Arnold press",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Seated barbell shoulder press",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Standing barbell shoulder press",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Push press",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Z press",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Cable lateral raise",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Rear delt fly",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Reverse pec deck",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Face pull",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Front raise",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Upright row",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Shrug",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Barbell shrug",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Dumbbell shrug",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Inverted row",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Ring row",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Single-arm cable row",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Chest-supported row",
+    "activity_type": "strength"
+  },
+  {
+    "name": "T-bar row",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Pendlay row",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Meadows row",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Straight-arm pulldown",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Assisted pull-up",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Chin-up",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Neutral-grip pull-up",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Wide-grip pull-up",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Weighted pull-up",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Lat-focused pulldown",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Single-arm lat pulldown",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Renegade row",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Back extension",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Reverse hyperextension",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Superman hold",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Banded pull-apart",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Band bicep curl",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Dumbbell hammer curl",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Barbell curl",
+    "activity_type": "strength"
+  },
+  {
+    "name": "EZ-bar curl",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Preacher curl",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Concentration curl",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Incline dumbbell curl",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Cable bicep curl",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Reverse curl",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Zottman curl",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Triceps pushdown",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Rope triceps pushdown",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Overhead cable triceps extension",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Skull crusher",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Bench dip",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Parallel bar dip",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Weighted dip",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Cable kickback",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Dumbbell triceps kickback",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Front plank",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Plank shoulder tap",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Plank up-down",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Hollow body hold",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Hanging knee raise",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Hanging leg raise",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Reverse crunch",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Bicycle crunch",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Crunch",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Weighted crunch",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Russian twist",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Cable woodchop",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Pallof press",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Ab wheel rollout",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Mountain climber",
+    "activity_type": "strength"
+  },
+  {
+    "name": "V-up",
+    "activity_type": "strength"
+  },
+  {
+    "name": "L-sit hold",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Farmer carry",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Suitcase carry",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Overhead carry",
+    "activity_type": "strength"
+  },
+  {
+    "name": "Easy walk",
+    "activity_type": "cardio"
+  },
+  {
+    "name": "Incline treadmill walk",
+    "activity_type": "cardio"
+  },
+  {
+    "name": "Power walking",
+    "activity_type": "cardio"
+  },
+  {
+    "name": "Outdoor running",
+    "activity_type": "cardio"
+  },
+  {
+    "name": "Treadmill running",
+    "activity_type": "cardio"
+  },
+  {
+    "name": "Interval running",
+    "activity_type": "cardio"
+  },
+  {
+    "name": "Sprint intervals",
+    "activity_type": "cardio"
+  },
+  {
+    "name": "Cycling",
+    "activity_type": "cardio"
+  },
+  {
+    "name": "Outdoor cycling",
+    "activity_type": "cardio"
+  },
+  {
+    "name": "Spin class",
+    "activity_type": "cardio"
+  },
+  {
+    "name": "Indoor rowing intervals",
+    "activity_type": "cardio"
+  },
+  {
+    "name": "Jump rope",
+    "activity_type": "cardio"
+  },
+  {
+    "name": "Battle ropes",
+    "activity_type": "cardio"
+  },
+  {
+    "name": "Burpees",
+    "activity_type": "cardio"
+  },
+  {
+    "name": "High knees",
+    "activity_type": "cardio"
+  },
+  {
+    "name": "Skaters",
+    "activity_type": "cardio"
+  },
+  {
+    "name": "Mountain climbers",
+    "activity_type": "cardio"
+  },
+  {
+    "name": "Hiking",
+    "activity_type": "cardio"
+  },
+  {
+    "name": "Stair climber",
+    "activity_type": "cardio"
+  },
+  {
+    "name": "Water aerobics",
+    "activity_type": "cardio"
+  },
+  {
+    "name": "Cross-country skiing",
+    "activity_type": "cardio"
+  },
+  {
+    "name": "Dance cardio",
+    "activity_type": "cardio"
+  },
+  {
+    "name": "Kickboxing cardio",
+    "activity_type": "cardio"
+  },
+  {
+    "name": "Shadow boxing",
+    "activity_type": "cardio"
+  },
+  {
+    "name": "Dynamic warm-up",
+    "activity_type": "mobility"
+  },
+  {
+    "name": "Standing quad stretch",
+    "activity_type": "mobility"
+  },
+  {
+    "name": "Couch stretch",
+    "activity_type": "mobility"
+  },
+  {
+    "name": "Figure-four stretch",
+    "activity_type": "mobility"
+  },
+  {
+    "name": "Pigeon pose",
+    "activity_type": "mobility"
+  },
+  {
+    "name": "Seated forward fold",
+    "activity_type": "mobility"
+  },
+  {
+    "name": "Standing forward fold",
+    "activity_type": "mobility"
+  },
+  {
+    "name": "Calf wall stretch",
+    "activity_type": "mobility"
+  },
+  {
+    "name": "Doorway chest stretch",
+    "activity_type": "mobility"
+  },
+  {
+    "name": "Thread the needle",
+    "activity_type": "mobility"
+  },
+  {
+    "name": "Open book stretch",
+    "activity_type": "mobility"
+  },
+  {
+    "name": "Worlds greatest stretch with rotation",
+    "activity_type": "mobility"
+  },
+  {
+    "name": "Wrist circles",
+    "activity_type": "mobility"
+  },
+  {
+    "name": "Wrist flexor stretch",
+    "activity_type": "mobility"
+  },
+  {
+    "name": "Wrist extensor stretch",
+    "activity_type": "mobility"
+  },
+  {
+    "name": "Neck rotations",
+    "activity_type": "mobility"
+  },
+  {
+    "name": "Neck side stretch",
+    "activity_type": "mobility"
+  },
+  {
+    "name": "90/90 hip switches",
+    "activity_type": "mobility"
+  },
+  {
+    "name": "Deep squat hold",
+    "activity_type": "mobility"
+  },
+  {
+    "name": "Adductor rock-back",
+    "activity_type": "mobility"
+  },
+  {
+    "name": "Knee-to-wall ankle mobility",
+    "activity_type": "mobility"
+  },
+  {
+    "name": "Foam roll thoracic spine",
+    "activity_type": "mobility"
+  }
 ]
