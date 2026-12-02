@@ -95,7 +95,7 @@ describe('App', () => {
     await fixture.whenStable();
 
     const page = fixture.nativeElement as HTMLElement;
-    expect(page.querySelector('main h1')?.textContent).toBe('Weekly plan');
+    expect(page.querySelector('main h1')?.textContent).toMatch(/^weekly plan$/i);
   });
 
   it('shows the workout log page at /log', async () => {

@@ -4,7 +4,7 @@
   <section class="chat" aria-labelledby="chat-title">
     <h2 id="chat-title">Chat</h2>
     <p class="hint">
-      Tell the assistant about yourself: height, weight, experience, goals, and how often
+      Tell the assistant about yourself: height in feet and inches, weight in pounds, experience, goals, and how often
       and how long you want to train.
     </p>
 
@@ -41,7 +41,10 @@
         rows="3"
         [attr.maxlength]="maxLength"
       ></textarea>
-      <button pButton type="submit" severity="secondary" [disabled]="!canSend()">Send</button>
+      <button pButton type="submit" severity="success" class="action-button"
+        aria-label="Send Prompt" pTooltip="Send Prompt" tooltipEvent="both" [disabled]="!canSend()">
+        <svg class="action-icon" aria-hidden="true"><use href="material-actions.svg#send" /></svg>
+      </button>
     </form>
   </section>
 
@@ -65,38 +68,44 @@
       <label for="name">Name</label>
       <input pInputText id="name" formControlName="name" autocomplete="off" />
 
-      <label for="height_cm">Height (cm)</label>
-      <input
-        pInputText
-        id="height_cm"
-        type="number"
-        inputmode="decimal"
-        numericEntry="decimal"
-        formControlName="height_cm"
-        step="0.1"
-        [invalid]="showRangeError('height_cm')"
-        aria-describedby="height_cm-error"
-        [attr.aria-invalid]="showRangeError('height_cm')"
-      />
-      @if (showRangeError('height_cm')) {
-        <small id="height_cm-error" class="error">More than 100 and less than 250 cm.</small>
-      }
+      <fieldset class="height-fields" formGroupName="height">
+        <legend>Height</legend>
+        <div>
+          <label for="height_ft">Feet</label>
+          <input pInputText id="height_ft" type="number" inputmode="numeric" numericEntry="integer"
+            formControlName="feet" min="0" step="1"
+            [invalid]="showRangeError('height')" [attr.aria-invalid]="showRangeError('height')"
+            [attr.aria-describedby]="showRangeError('height') ? 'height-error' : null" />
+        </div>
+        <div>
+          <label for="height_in">Inches</label>
+          <input pInputText id="height_in" type="number" inputmode="decimal" numericEntry="decimal"
+            formControlName="inches" min="0" step="any"
+            [invalid]="showRangeError('height')" [attr.aria-invalid]="showRangeError('height')"
+            [attr.aria-describedby]="showRangeError('height') ? 'height-error' : null" />
+        </div>
+        @if (showRangeError('height')) {
+          <small id="height-error" class="error">
+            Enter a height from about 3 ft 3.4 in to 8 ft 2.4 in. Inches must be less than 12.
+          </small>
+        }
+      </fieldset>
 
-      <label for="weight_kg">Weight (kg)</label>
+      <label for="weight_lb">Weight (lb)</label>
       <input
         pInputText
-        id="weight_kg"
+        id="weight_lb"
         type="number"
         inputmode="decimal"
         numericEntry="decimal"
-        formControlName="weight_kg"
-        step="0.1"
-        [invalid]="showRangeError('weight_kg')"
-        aria-describedby="weight_kg-error"
-        [attr.aria-invalid]="showRangeError('weight_kg')"
+        formControlName="weight_lb"
+        step="any"
+        [invalid]="showRangeError('weight_lb')"
+        [attr.aria-describedby]="showRangeError('weight_lb') ? 'weight_lb-error' : null"
+        [attr.aria-invalid]="showRangeError('weight_lb')"
       />
-      @if (showRangeError('weight_kg')) {
-        <small id="weight_kg-error" class="error">More than 30 and less than 300 kg.</small>
+      @if (showRangeError('weight_lb')) {
+        <small id="weight_lb-error" class="error">Enter a weight from about 66.14 to 661.38 lb.</small>
       }
 
       <label id="experience-label" (click)="experienceSelect.focus()">Experience</label>
@@ -166,7 +175,10 @@
       <label for="dietary_restrictions">Dietary restrictions and allergies (comma-separated)</label>
       <input pInputText id="dietary_restrictions" formControlName="dietary_restrictions" />
 
-      <button pButton type="submit"  severity="secondary" [disabled]="!canSave()">Save</button>
+      <button pButton type="submit" severity="success" class="action-button"
+        aria-label="Save/Update Profile" pTooltip="Save Profile" tooltipEvent="both" [disabled]="!canSave()">
+        <svg class="action-icon" aria-hidden="true"><use href="material-actions.svg#save" /></svg>
+      </button>
       @if (saveMessage()) {
         <p role="status">{{ saveMessage() }}</p>
       }

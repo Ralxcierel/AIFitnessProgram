@@ -1,14 +1,14 @@
-<h1>Weekly plan</h1>
+<h1>Weekly Plan</h1>
 
 <!-- Always on the page, so screen readers announce each new status. -->
 <p class="status" role="status">{{ statusText() }}</p>
 
 <div class="panels">
   <section aria-labelledby="upload-title">
-    <h2 id="upload-title">1. Upload your calendar</h2>
+    <h2 id="upload-title">Upload Calendar File</h2>
     <div class="upload-area" (dragover)="$event.preventDefault()" (drop)="$event.preventDefault()">
       <p class="hint" id="calendar-hint">
-        An .ics file (up to 200 KB). Only your free times are used; event names are never saved.
+        An .ics file (up to 200 KB). Event data are never saved, only your free times are used.
       </p>
       @let busy = uploading() || planning();
       <p-fileupload
@@ -38,9 +38,8 @@
                 pButton
                 id="choose-calendar"
                 type="button"
-                [rounded]="true"
-                [outlined]="true"
-                severity="secondary"
+                size="small"
+                severity="success"
                 aria-label="Choose calendar file"
                 aria-describedby="calendar-hint"
                 title="Choose calendar file"
@@ -48,13 +47,13 @@
                 (click)="choose()"
               >
                 <span class="pi pi-calendar-plus" aria-hidden="true"></span>
+                Choose
               </button>
               <button
                 pButton
                 id="upload-calendar"
                 type="button"
-                [rounded]="true"
-                [outlined]="true"
+                size="small"
                 severity="success"
                 aria-label="Upload calendar"
                 title="Upload calendar"
@@ -62,13 +61,13 @@
                 (click)="upload()"
               >
                 <span class="pi pi-cloud-upload" aria-hidden="true"></span>
+                Upload
               </button>
               <button
                 pButton
                 id="clear-calendar"
                 type="button"
-                [rounded]="true"
-                [outlined]="true"
+                size="small"
                 severity="danger"
                 aria-label="Clear selected calendar"
                 title="Clear selected calendar"
@@ -76,6 +75,7 @@
                 (click)="clear()"
               >
                 <span class="pi pi-times" aria-hidden="true"></span>
+                Clear
               </button>
             </div>
             <div class="calendar-size">
@@ -121,18 +121,19 @@
         }
       </ul>
     }
-
-    <h2>2. Make your plan</h2>
-    <p class="hint">Uses your saved profile and the last calendar you uploaded.</p>
     <button
       pButton
       id="make-plan"
-      severity="secondary"
+      class="action-button"
+      severity="success"
       type="button"
+      aria-label="Send Prompt"
+      pTooltip="Send Prompt"
+      tooltipEvent="both"
       (click)="makePlan()"
       [disabled]="planning() || uploading() || calendarQueued()"
     >
-      Make my plan
+      <svg class="action-icon" aria-hidden="true"><use href="material-actions.svg#send" /></svg>
     </button>
     @if (planError()) {
       <p class="error" role="alert">{{ planError() }}</p>
@@ -182,7 +183,7 @@
         <p class="empty">This plan has no sessions.</p>
       }
     } @else if (!loading() && !loadError()) {
-      <p class="empty">No plan yet. Upload your calendar, then make your plan.</p>
+      <p class="empty">No plan yet. Did you upload a calendar?</p>
     }
   </section>
 </div>

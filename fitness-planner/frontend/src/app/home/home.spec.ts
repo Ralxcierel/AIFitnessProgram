@@ -98,12 +98,12 @@ describe('Home', () => {
     const page = await text();
     const home = fixture.nativeElement as HTMLElement;
     expect(home.querySelector('h1')?.textContent).toBe('Home');
-    expect(page).toContain('74 kg');
-    expect(page).toContain('176 cm');
+    expect(page).toContain('163.1 lb');
+    expect(page).toContain('5 ft 9.3 in');
     expect(page).toContain('Day 1 · Legs');
     expect(home.querySelector('.today-workout li')?.textContent).toBe('Squat (3 × 5)');
     const record = Array.from(home.querySelectorAll('.records tbody td'), (cell) => cell.textContent);
-    expect(record).toEqual(['Squat', '90', '2026-11-30']);
+    expect(record).toEqual(['Squat', '198.42', '2026-11-30']);
   });
 
   it('shows the highest estimated max each day and updates the plot after submitting an exercise', async () => {
@@ -122,19 +122,19 @@ describe('Home', () => {
     expect(createChart).toHaveBeenLastCalledWith(page.querySelector('.plot'), expect.objectContaining({
       series: [
         {
-          name: 'Estimated 1RM (kg)',
+          name: 'Estimated 1RM (lb)',
           data: [
-            { x: Date.UTC(2026, 10, 29), y: 100 },
-            { x: Date.UTC(2026, 10, 30), y: 102 },
+            { x: Date.UTC(2026, 10, 29), y: 220.5 },
+            { x: Date.UTC(2026, 10, 30), y: 224.9 },
             { x: Date.UTC(2026, 11, 1), y: null },
-            { x: Date.UTC(2026, 11, 2), y: 105 },
+            { x: Date.UTC(2026, 11, 2), y: 231.5 },
           ],
         },
         {
           name: 'Gap in workout history',
           data: [
-            { x: Date.UTC(2026, 10, 30), y: 102 },
-            { x: Date.UTC(2026, 11, 2), y: 105 },
+            { x: Date.UTC(2026, 10, 30), y: 224.9 },
+            { x: Date.UTC(2026, 11, 2), y: 231.5 },
           ],
         },
       ],
@@ -153,7 +153,7 @@ describe('Home', () => {
     await fixture.whenStable();
     await vi.waitFor(() => expect(createChart).toHaveBeenCalledTimes(2));
     expect(createChart).toHaveBeenLastCalledWith(page.querySelector('.plot'), expect.objectContaining({
-      series: [{ name: 'Estimated 1RM (kg)', data: [{ x: Date.UTC(2026, 10, 30), y: 132 }] }],
+      series: [{ name: 'Estimated 1RM (lb)', data: [{ x: Date.UTC(2026, 10, 30), y: 291 }] }],
     }));
   });
 });

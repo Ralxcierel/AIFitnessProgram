@@ -4,11 +4,18 @@
   <dl class="stats">
     <div>
       <dt>Weight</dt>
-      <dd>{{ user?.weight_kg != null ? (user?.weight_kg | number:'1.0-1') + ' kg' : '—' }}</dd>
+      @let kg = user?.weight_kg;
+      <dd>{{ kg != null ? (toPounds(kg) | number:'1.0-1') + ' lb' : '—' }}</dd>
     </div>
     <div>
       <dt>Height</dt>
-      <dd>{{ user?.height_cm != null ? (user?.height_cm | number:'1.0-1') + ' cm' : '—' }}</dd>
+      <dd>
+        @if (height(); as measurement) {
+          {{ measurement.feet }} ft {{ measurement.inches | number:'1.0-1' }} in
+        } @else {
+          —
+        }
+      </dd>
     </div>
     <div>
       <dt>Day of split</dt>
@@ -32,7 +39,7 @@
           <thead>
             <tr>
               <th scope="col">Exercise</th>
-              <th scope="col">Best (kg)</th>
+              <th scope="col">Best (lb)</th>
               <th scope="col">Date</th>
             </tr>
           </thead>
@@ -40,7 +47,7 @@
             @for (best of bests(); track best.exercise) {
               <tr>
                 <td>{{ best.exercise }}</td>
-                <td>{{ best.best_weight_kg }}</td>
+                <td>{{ toPounds(best.best_weight_kg) | number:'1.0-2' }}</td>
                 <td>{{ best.date }}</td>
               </tr>
             }
@@ -72,7 +79,10 @@
             [options]="options()" optionLabel="label" optionValue="value"
             [ngModel]="selected()" (ngModelChange)="selected.set($event)" [ngModelOptions]="{standalone: true}" />
         </div>
-        <button pButton type="submit" severity="secondary">Show graph</button>
+        <button pButton type="submit" severity="success" class="action-button"
+          aria-label="Change Display" pTooltip="Change Display" tooltipEvent="both">
+          <svg class="action-icon" aria-hidden="true"><use href="material-actions.svg#chart" /></svg>
+        </button>
       </form>
     } @else {
       <p>{{ loading() ? 'Loading workout history…' : 'Log a weighted lift to see your progress.' }}</p>

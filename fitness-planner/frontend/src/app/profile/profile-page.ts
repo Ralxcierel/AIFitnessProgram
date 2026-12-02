@@ -10,11 +10,13 @@ import {
   ValidatorFn,
 } from '@angular/forms';
 import { ButtonDirective } from 'primeng/button';
+import { Tooltip } from 'primeng/tooltip';
 import { InputText } from 'primeng/inputtext';
 import { Select } from 'primeng/select';
 import { Textarea } from 'primeng/textarea';
 import { ChatMessage, Experience, UserProfile } from '../core/api.types';
 import { errorText } from '../core/error-text';
+import { splitInches, toCentimeters, toInches, toKilograms, toPounds } from '../core/imperial-units';
 import { NumericEntry } from '../core/numeric-entry';
 import { ProfileService } from './profile.service';
 
@@ -58,13 +60,28 @@ function historyToSend(shown: ShownMessage[]): ChatMessage[] {
     .map(({ role, content }) => ({ role, content }));
 }
 
-/** Empty, or a number strictly between min and max (Pydantic gt / lt). */
-function between(min: number, max: number): ValidatorFn {
-  return (control: AbstractControl): ValidationErrors | null => {
-    const value = control.value as number | null;
-    if (value === null) return null;
-    return value > min && value < max ? null : { range: true };
-  };
+// Round the exclusive metric bounds inward to two decimals for the form.
+const MIN_HEIGHT_IN = (Math.floor(toInches(100) * 100) + 1) / 100;
+const MAX_HEIGHT_IN = (Math.ceil(toInches(250) * 100) - 1) / 100;
+const MIN_WEIGHT_LB = (Math.floor(toPounds(30) * 100) + 1) / 100;
+const MAX_WEIGHT_LB = (Math.ceil(toPounds(300) * 100) - 1) / 100;
+
+/** Empty, or a number within the back end's strict metric bounds. */
+function weightRange(control: AbstractControl): ValidationErrors | null {
+  const pounds = control.value as number | null;
+  if (pounds === null) return null;
+  const kg = toKilograms(pounds);
+  return kg > 30 && kg < 300 ? null : { range: true };
+}
+
+function heightRange(control: AbstractControl): ValidationErrors | null {
+  const { feet, inches } = control.value as { feet: number | null; inches: number | null };
+  if (feet === null && inches === null) return null;
+  if (feet === null || !Number.isInteger(feet) || feet < 0 || (inches ?? 0) < 0 || (inches ?? 0) >= 12) {
+    return { range: true };
+  }
+  const cm = toCentimeters(feet, inches ?? 0);
+  return cm > 100 && cm < 250 ? null : { range: true };
 }
 
 /** Empty, or a whole number from min to max (Pydantic ge / le). */
@@ -84,8 +101,11 @@ function text() {
 function profileForm() {
   return new FormGroup({
     name: text(),
-    height_cm: new FormControl<number | null>(null, between(100, 250)),
-    weight_kg: new FormControl<number | null>(null, between(30, 300)),
+    height: new FormGroup({
+      feet: new FormControl<number | null>(null),
+      inches: new FormControl<number | null>(null),
+    }, heightRange),
+    weight_lb: new FormControl<number | null>(null, weightRange),
     experience: new FormControl<Experience | ''>('', { nonNullable: true }),
     goals: text(),
     workout_days: new FormControl<number | null>(null, wholeFrom(1, 6)),
@@ -103,10 +123,20 @@ type ProfileForm = ReturnType<typeof profileForm>;
 type ProfileFormValue = ReturnType<ProfileForm['getRawValue']>;
 
 function toForm(profile: UserProfile): ProfileFormValue {
+  const height = profile.height_cm === null
+    ? { feet: null, inches: null }
+    : splitInches(Math.max(MIN_HEIGHT_IN, Math.min(
+      MAX_HEIGHT_IN, Number(toInches(profile.height_cm).toFixed(2)),
+    )));
+  const weight = profile.weight_kg === null
+    ? null
+    : Math.max(MIN_WEIGHT_LB, Math.min(
+      MAX_WEIGHT_LB, Number(toPounds(profile.weight_kg).toFixed(2)),
+    ));
   return {
     name: profile.name ?? '',
-    height_cm: profile.height_cm,
-    weight_kg: profile.weight_kg,
+    height,
+    weight_lb: weight,
     experience: profile.experience ?? '',
     goals: profile.goals.join(', '),
     workout_days: profile.workout_days,
@@ -131,11 +161,19 @@ function toList(value: string): string[] {
     .filter((item) => item !== '');
 }
 
-function fromForm(value: ProfileFormValue): UserProfile {
+function fromForm(value: ProfileFormValue, saved?: UserProfile): UserProfile {
+  const savedForm = saved && toForm(saved);
+  const { feet, inches } = value.height;
+  const height = saved && feet === savedForm?.height.feet && inches === savedForm?.height.inches
+    ? saved.height_cm
+    : feet === null ? null : toCentimeters(feet, inches ?? 0);
+  const weight = saved && value.weight_lb === savedForm?.weight_lb
+    ? saved.weight_kg
+    : value.weight_lb === null ? null : toKilograms(value.weight_lb);
   return {
     name: orNull(value.name),
-    height_cm: value.height_cm,
-    weight_kg: value.weight_kg,
+    height_cm: height,
+    weight_kg: weight,
     experience: value.experience || null,
     goals: toList(value.goals),
     workout_days: value.workout_days,
@@ -160,13 +198,14 @@ function profileErrorText(err: unknown): string {
 /** Profile page: chat to build the profile, then check and edit it (Step A3). */
 @Component({
   selector: 'app-profile-page',
-  imports: [ReactiveFormsModule, ButtonDirective, InputText, NumericEntry, Select, Textarea],
+  imports: [ReactiveFormsModule, ButtonDirective, InputText, NumericEntry, Select, Textarea, Tooltip],
   templateUrl: './profile-page.html',
   styleUrl: './profile-page.css',
 })
 export class ProfilePage {
   private readonly profiles = inject(ProfileService);
   private readonly destroyRef = inject(DestroyRef);
+  private savedProfile?: UserProfile;
 
   protected readonly maxLength = MAX_MESSAGE_LENGTH;
 
@@ -296,7 +335,7 @@ export class ProfilePage {
     }
     this.saving.set(true);
     this.profiles
-      .saveProfile(fromForm(this.form.getRawValue()))
+      .saveProfile(fromForm(this.form.getRawValue(), this.savedProfile))
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (saved) => {
@@ -319,6 +358,7 @@ export class ProfilePage {
 
   /** Puts a saved profile in the card; pristine first so `unsavedEdits` is false. */
   private showProfile(profile: UserProfile): void {
+    this.savedProfile = profile;
     this.form.markAsPristine();
     this.form.markAsUntouched();
     this.form.setValue(toForm(profile));

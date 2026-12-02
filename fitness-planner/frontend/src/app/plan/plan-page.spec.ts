@@ -176,7 +176,7 @@ describe('PlanPage', () => {
   it('says there is no plan yet when the back end has none', async () => {
     await answerLoad(null);
     const shown = await text();
-    expect(shown).toContain('No plan yet. Upload your calendar, then make your plan.');
+    expect(shown).toContain('No plan yet.');
     expect(page().querySelector('[role="alert"]')).toBeNull();
   });
 

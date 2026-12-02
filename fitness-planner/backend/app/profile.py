@@ -32,7 +32,8 @@ Profile rules:
   values unless the user changes them in the chat.
 - Record only what the user stated. Never guess. Leave anything not given null, or
   an empty list for list fields. If the user corrects a value, keep the newest one.
-- Convert feet and inches to cm, and pounds to kg. Round to one decimal place.
+- Convert feet and inches to cm, and pounds to kg for the structured profile. Round to one decimal place unless rounding would put an otherwise valid value outside the allowed range.
+- Use feet and inches for height and pounds for weight in replies to the user. Keep the structured profile in cm and kg.
 - Allowed ranges: height_cm above 100 and below 250; weight_kg above 30 and below
   300; workout_days 1 to 6 per week; session_minutes 15 to 120. If a value is
   outside its range, leave the field null and ask about it in reply.

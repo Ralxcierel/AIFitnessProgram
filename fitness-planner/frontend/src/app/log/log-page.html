@@ -2,16 +2,18 @@
 
 <div class="panels">
   <section class="add" aria-labelledby="add-title">
-    <h2 id="add-title">Log an exercise</h2>
-    <form [formGroup]="form" (ngSubmit)="add()">
+    @let editing = editingEntry();
+    <h2 id="add-title">{{ editing ? 'Edit Workout Entry' : 'Create Workout Entry' }}</h2>
+    <form [formGroup]="form" (ngSubmit)="save()">
       @let dates = workoutDateRange();
       <label for="date">Date</label>
       <input
         pInputText
+        #dateInput
         id="date"
         type="date"
         formControlName="date"
-        [attr.min]="dates.min"
+        [attr.min]="editing && editing.date < dates.min ? editing.date : dates.min"
         [attr.max]="dates.max"
         [invalid]="showError('date')"
         [attr.aria-describedby]="errorId('date')"
@@ -30,8 +32,12 @@
         [class.invalid]="showError('exercise')"
       >
         <option value="" disabled>Choose an exercise</option>
-        @for (exercise of exercises(); track exercise) {
-          <option [value]="exercise">{{ exercise }}</option>
+        @for (group of exerciseGroups(); track group.label) {
+          <optgroup [label]="group.label">
+            @for (exercise of group.names; track exercise) {
+              <option [value]="exercise">{{ exercise }}</option>
+            }
+          </optgroup>
         }
       </select>
       @if (exerciseLoading()) {
@@ -81,31 +87,45 @@
         <small id="reps-error" class="error">A whole number from 1 to 1000.</small>
       }
 
-      <label for="weight_kg">Weight (kg, optional)</label>
+      <label for="weight_lb">Weight (lb, optional)</label>
       <input
         pInputText
-        id="weight_kg"
+        id="weight_lb"
         type="number"
         inputmode="decimal"
         numericEntry="decimal"
-        formControlName="weight_kg"
-        step="0.5"
+        formControlName="weight_lb"
+        step="any"
         min="0"
-        max="1000"
-        [invalid]="showError('weight_kg')"
-        [attr.aria-describedby]="errorId('weight_kg')"
-        [attr.aria-invalid]="showError('weight_kg')"
+        [attr.max]="maxWeightLb"
+        [invalid]="showError('weight_lb')"
+        [attr.aria-describedby]="errorId('weight_lb')"
+        [attr.aria-invalid]="showError('weight_lb')"
       />
-      @if (showError('weight_kg')) {
-        <small id="weight_kg-error" class="error">From 0 to 1000 kg, or leave it empty.</small>
+      @if (showError('weight_lb')) {
+        <small id="weight_lb-error" class="error">From 0 to {{ maxWeightLb | number:'1.0-2' }} lb, or leave it empty.</small>
       }
 
-      <button pButton type="submit"  severity="secondary" [disabled]="adding() || exerciseLoading() || !exercises().length">Log it</button>
-      @if (addMessage()) {
-        <p role="status">{{ addMessage() }}</p>
+      <div class="entry-actions">
+        @let saveLabel = editing ? 'Save Changes' : 'Log Workout';
+        <button pButton type="submit" severity="success" class="action-button"
+          [attr.aria-label]="saveLabel" [pTooltip]="saveLabel" tooltipEvent="both"
+          [disabled]="saving() || deletingId() !== null || !exerciseGroups().length">
+          <svg class="action-icon" aria-hidden="true"><use [attr.href]="editing ? 'material-actions.svg#save' : 'material-actions.svg#add'" /></svg>
+        </button>
+        @if (editing) {
+          <button pButton type="button" severity="danger" class="action-button"
+            aria-label="Cancel editing" pTooltip="Cancel editing" tooltipEvent="both"
+            [disabled]="saving()" (click)="cancelEdit()">
+            <svg class="action-icon" aria-hidden="true"><use href="material-actions.svg#close" /></svg>
+          </button>
+        }
+      </div>
+      @if (saveMessage()) {
+        <p role="status">{{ saveMessage() }}</p>
       }
-      @if (addError()) {
-        <p class="error" role="alert">{{ addError() }}</p>
+      @if (saveError()) {
+        <p class="error" role="alert">{{ saveError() }}</p>
       }
     </form>
     <section class="current-plan" aria-labelledby="current-plan-title">
@@ -146,11 +166,11 @@
     @if (bests().length) {
       <table class="bests" aria-labelledby="bests-title">
         <thead>
-          <tr><th scope="col">Exercise</th><th scope="col">Best (kg)</th><th scope="col">Date</th></tr>
+          <tr><th scope="col">Exercise</th><th scope="col">Best (lb)</th><th scope="col">Date</th></tr>
         </thead>
         <tbody>
           @for (best of bests(); track best.exercise) {
-            <tr><td>{{ best.exercise }}</td><td>{{ best.best_weight_kg }}</td><td>{{ best.date }}</td></tr>
+            <tr><td>{{ best.exercise }}</td><td>{{ toPounds(best.best_weight_kg) | number:'1.0-2' }}</td><td>{{ best.date }}</td></tr>
           }
         </tbody>
       </table>
@@ -159,6 +179,12 @@
     }
 
     <h2 id="entries-title">History</h2>
+    @if (deleteMessage()) {
+      <p role="status">{{ deleteMessage() }}</p>
+    }
+    @if (deleteError()) {
+      <p class="error" role="alert">{{ deleteError() }}</p>
+    }
     @if (entries().length) {
       <table class="entries" aria-labelledby="entries-title">
         <thead>
@@ -167,7 +193,8 @@
             <th scope="col">Exercise</th>
             <th scope="col">Sets</th>
             <th scope="col">Reps</th>
-            <th scope="col">Weight (kg)</th>
+            <th scope="col">Weight (lb)</th>
+            <th scope="col">Actions</th>
           </tr>
         </thead>
         <tbody>
@@ -177,7 +204,29 @@
               <td>{{ entry.exercise }}</td>
               <td>{{ entry.sets }}</td>
               <td>{{ entry.reps }}</td>
-              <td>{{ entry.weight_kg ?? '—' }}</td>
+              <td>{{ entry.weight_kg === null ? '—' : (toPounds(entry.weight_kg) | number:'1.0-2') }}</td>
+              <td>
+                @if (entry.id !== null) {
+                  <div class="entry-actions">
+                    <button pButton type="button" size="small" severity="success" class="action-button edit-entry"
+                      [disabled]="saving() || deletingId() !== null"
+                      [attr.aria-label]="'Edit ' + entry.exercise + ' entry from ' + entry.date"
+                      pTooltip="Edit entry" tooltipEvent="both"
+                      (click)="edit(entry, dateInput)"
+                    >
+                      <svg class="action-icon" aria-hidden="true"><use href="material-actions.svg#edit" /></svg>
+                    </button>
+                    <button pButton type="button" size="small" severity="danger" class="action-button delete-entry"
+                      [disabled]="saving() || deletingId() !== null"
+                      [attr.aria-label]="'Delete ' + entry.exercise + ' entry from ' + entry.date"
+                      pTooltip="Delete entry" tooltipEvent="both"
+                      (click)="deleteEntry(entry)"
+                    >
+                      <svg class="action-icon" aria-hidden="true"><use href="material-actions.svg#delete" /></svg>
+                    </button>
+                  </div>
+                }
+              </td>
             </tr>
           }
         </tbody>

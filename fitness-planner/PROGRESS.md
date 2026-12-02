@@ -22,6 +22,16 @@ Agents: read this at `/start`, update the step status as you finish each step, a
 
 **A4 Home and Log (2026-12-02):** The saved name appears at the right of the navigation bar. Home shows weight, height, today's split session, and a scrollable personal-bests table styled like Log. Home no longer displays backend health. The chart uses the highest estimated 1-rep max per date, with dotted lines across gaps in the log. Log displays the saved week's sessions, exercises, sets, and reps below the entry form. All 90 frontend tests passed, and the production build succeeded with the initial bundle-size warning.
 
+**A4 workout history (2026-12-02):** History rows can be edited in the workout form or deleted after confirmation. The two new log endpoints update or delete one entry by its saved ID. The app refreshes History and Personal bests after each successful change. All 634 backend and 94 frontend tests passed. The production build succeeded with the initial bundle-size warning.
+
+**B4 calendar styling (2026-12-02):** The calendar uploader uses the same black and charcoal gradient as the Log panels, with labeled Choose, Upload, and Clear buttons. The page background uses a neutral charcoal gradient. All 94 frontend tests passed, and the production build succeeded with the initial bundle-size warning.
+
+**A4 exercise groups and action controls (2026-12-02):** Log groups exercises under In Plan and Out of Plan using the saved weekly plan. Fields use solid charcoal, and app actions use local Material icons with keyboard and pointer tooltips. Green indicates positive actions and red indicates cancelling or deleting. The three calendar upload controls keep their labels and styling. All 94 frontend tests passed, and the production build succeeded with the initial bundle-size warning.
+
+**A3/A4 imperial units (2026-12-02):** Profile accepts feet, inches, and pounds. Home and Log show pounds for workout weights, personal bests, and chart values. Existing saved measurements retain their original precision when unchanged. The API and SQLite still use centimeters and kilograms. Profile chat is instructed to reply in imperial units. All 634 backend and 95 frontend tests passed, and the production build succeeded with the initial bundle-size warning.
+
+**B4 Plan controls (2026-12-02):** Plan submission matches Profile's send button. Calendar Choose and Upload use the shared green action color, and Clear uses the shared red action color. All 95 frontend tests passed, and the production build succeeded with the initial bundle-size warning.
+
 ## Next up
 
 1. ~~Run `backend\.venv\Scripts\python.exe -m pytest` (in `backend/`) and `npm test -- --watch=false` (in `frontend/`) in a normal terminal to verify tests pass (they could not run/complete in the Linux sandbox on 2026-12-01).~~ Done 2026-12-01 by Ben on Windows after merging Jadon's branch: 631 back-end and 89 front-end tests passed.

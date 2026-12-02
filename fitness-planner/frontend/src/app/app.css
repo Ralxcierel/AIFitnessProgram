@@ -1,5 +1,5 @@
 :host { display: block; min-height: 100vh; }
-nav { position: sticky; top: 0; z-index: 10; border-bottom: 1px solid var(--line); background: rgb(8 14 24 / 88%); backdrop-filter: blur(18px); }
+nav { position: sticky; top: 0; z-index: 10; border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--page) 88%, transparent); backdrop-filter: blur(18px); }
 :host ::ng-deep .p-menubar { width: min(1180px, calc(100% - 3rem)); margin: 0 auto; padding: 0.65rem 0; border: 0; border-radius: 0; background: transparent; }
 :host ::ng-deep .p-menubar-item-link { gap: 0.55rem; padding: 0.7rem 0.9rem; border-radius: 0.65rem; color: var(--text-muted); font-size: 0.9rem; font-weight: 650; transition: background 140ms ease, color 140ms ease; }
 :host ::ng-deep .p-menubar-item-link:hover, :host ::ng-deep .p-menubar-item-link-active { color: var(--text); background: rgb(112 164 226 / 13%); }

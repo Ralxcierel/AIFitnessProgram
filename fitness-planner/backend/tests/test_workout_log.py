@@ -189,6 +189,35 @@ def test_bests_endpoint_uses_the_saved_log(client: TestClient) -> None:
     ]
 
 
+def test_edit_and_delete_update_history_and_personal_bests(client: TestClient) -> None:
+    first = db.add_log_entry(entry("2026-11-01", "Squat", 60))
+    second = db.add_log_entry(entry("2026-11-08", "Squat", 70))
+    url = f"{LOG_URL}/{second.id}"
+    payload = {**second.model_dump(mode="json"), "id": first.id, "weight_kg": 80}
+
+    edited = client.put(url, json=payload)
+    assert edited.status_code == 200
+    assert edited.json() == {**payload, "id": second.id}
+    assert client.get(LOG_URL).json() == [edited.json(), first.model_dump(mode="json")]
+    assert client.get(BESTS_URL).json()[0]["best_weight_kg"] == 80
+
+    deleted = client.delete(url)
+    assert deleted.status_code == 204
+    assert deleted.content == b""
+    assert client.get(LOG_URL).json() == [first.model_dump(mode="json")]
+    assert client.get(BESTS_URL).json()[0]["best_weight_kg"] == 60
+    assert client.delete(url).status_code == 404
+    assert client.put(url, json=payload).status_code == 404
+
+
+def test_invalid_edit_leaves_saved_entry_intact(client: TestClient) -> None:
+    saved = db.add_log_entry(entry("2026-11-01", "Squat", 60))
+    payload = saved.model_dump(mode="json")
+    assert client.put(f"{LOG_URL}/{saved.id}", json={**payload, "sets": 0}).status_code == 422
+    assert client.delete(f"{LOG_URL}/{2**63}").status_code == 422
+    assert client.get(LOG_URL).json() == [payload]
+
+
 @pytest.mark.parametrize(
     "change, where",
     [

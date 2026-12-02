@@ -1,6 +1,6 @@
-import { DatePipe } from '@angular/common';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
   AbstractControl,
@@ -14,16 +14,19 @@ import {
 import { RouterLink } from '@angular/router';
 import { ButtonDirective } from 'primeng/button';
 import { InputText } from 'primeng/inputtext';
+import { Tooltip } from 'primeng/tooltip';
 import { Subject, catchError, forkJoin, map, of, startWith, switchMap } from 'rxjs';
 import { LogEntry, PersonalBest, WeeklyPlan } from '../core/api.types';
 import { errorText } from '../core/error-text';
+import { toKilograms, toPounds } from '../core/imperial-units';
 import { NumericEntry } from '../core/numeric-entry';
 import { PlanService } from '../plan/plan.service';
 import { LogService } from './log.service';
 
 /** Same limits as in backend/app/workout_log.py. */
 export const MAX_SETS_OR_REPS = 1000;
-export const MAX_WEIGHT_KG = 1000;
+const MAX_WEIGHT_KG = 1000;
+const MAX_WEIGHT_LB = Math.floor(toPounds(MAX_WEIGHT_KG) * 100) / 100;
 
 /** Today's date in the user's time zone, as YYYY-MM-DD. */
 export function today(now: Date = new Date()): string {
@@ -59,16 +62,24 @@ function wholeFrom(min: number, max: number): ValidatorFn {
   };
 }
 
-/** Empty, or a number from 0 to MAX_WEIGHT_KG. */
+/** Empty, or a weight within the back end's allowed range. */
 function optionalWeight(control: AbstractControl): ValidationErrors | null {
   const value = control.value as number | null;
-  return value === null || (value >= 0 && value <= MAX_WEIGHT_KG) ? null : { range: true };
+  return value === null || (value >= 0 && value <= MAX_WEIGHT_LB) ? null : { range: true };
+}
+
+function displayWeight(kg: number): number {
+  return Number(toPounds(kg).toFixed(2));
+}
+
+function exerciseKey(name: string): string {
+  return name.trim().replace(/\s+/g, ' ').toLowerCase();
 }
 
 /** Workout log page: add entries, see them, and see personal bests (Step A4). */
 @Component({
   selector: 'app-log-page',
-  imports: [DatePipe, ReactiveFormsModule, RouterLink, ButtonDirective, InputText, NumericEntry],
+  imports: [DatePipe, DecimalPipe, ReactiveFormsModule, RouterLink, ButtonDirective, InputText, NumericEntry, Tooltip],
   templateUrl: './log-page.html',
   styleUrl: './log-page.css',
 })
@@ -77,9 +88,18 @@ export class LogPage {
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly workoutDateRange = workoutDateRange;
+  protected readonly maxWeightLb = MAX_WEIGHT_LB;
+  protected readonly toPounds = toPounds;
+  protected readonly editingEntry = signal<LogEntry | null>(null);
 
   protected readonly form = new FormGroup({
-    date: new FormControl(today(), { nonNullable: true, validators: [Validators.required, workoutDate] }),
+    date: new FormControl(today(), {
+      nonNullable: true,
+      validators: [
+        Validators.required,
+        (control) => control.value === this.editingEntry()?.date ? null : workoutDate(control),
+      ],
+    }),
     exercise: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     sets: new FormControl<number | null>(null, [
       Validators.required,
@@ -89,7 +109,7 @@ export class LogPage {
       Validators.required,
       wholeFrom(1, MAX_SETS_OR_REPS),
     ]),
-    weight_kg: new FormControl<number | null>(null, optionalWeight),
+    weight_lb: new FormControl<number | null>(null, optionalWeight),
   });
 
   /** Each push reloads the log; a newer reload cancels an older one. */
@@ -102,12 +122,38 @@ export class LogPage {
   protected readonly bests = signal<PersonalBest[]>([]);
   protected readonly loading = signal(true);
   protected readonly loadError = signal('');
-  protected readonly adding = signal(false);
-  protected readonly addMessage = signal('');
-  protected readonly addError = signal('');
+  protected readonly saving = signal(false);
+  protected readonly saveMessage = signal('');
+  protected readonly saveError = signal('');
+  protected readonly deletingId = signal<number | null>(null);
+  protected readonly deleteMessage = signal('');
+  protected readonly deleteError = signal('');
   protected readonly currentPlan = signal<WeeklyPlan | null>(null);
   protected readonly planLoading = signal(true);
   protected readonly planError = signal('');
+  protected readonly exerciseGroups = computed(() => {
+    const catalog = new Map(this.exercises().map((name) => [exerciseKey(name), name]));
+    const planned = new Set<string>();
+    for (const session of this.currentPlan()?.sessions ?? []) {
+      for (const { name } of session.exercises) {
+        const key = exerciseKey(name);
+        planned.add(key);
+        if (!catalog.has(key)) catalog.set(key, name);
+      }
+    }
+    const editing = this.editingEntry();
+    if (editing) catalog.set(exerciseKey(editing.exercise), editing.exercise);
+
+    const inPlan: string[] = [];
+    const outOfPlan: string[] = [];
+    for (const [key, name] of catalog) {
+      (planned.has(key) ? inPlan : outOfPlan).push(name);
+    }
+    return [
+      { label: 'In Plan', names: inPlan },
+      { label: this.planLoading() || this.planError() ? 'Exercises' : 'Out of Plan', names: outOfPlan },
+    ].filter((group) => group.names.length);
+  });
 
   constructor() {
     inject(PlanService).getCurrentPlan().pipe(takeUntilDestroyed()).subscribe({
@@ -136,8 +182,8 @@ export class LogPage {
 
     // Old results no longer apply once the form changes.
     this.form.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => {
-      this.addMessage.set('');
-      this.addError.set('');
+      this.saveMessage.set('');
+      this.saveError.set('');
     });
     this.reload
       .pipe(
@@ -162,42 +208,103 @@ export class LogPage {
       });
   }
 
-  protected add(): void {
-    if (this.adding()) return;
-    this.addMessage.set('');
-    this.addError.set('');
+  protected edit(entry: LogEntry, dateInput: HTMLInputElement): void {
+    if (entry.id === null || this.saving() || this.deletingId() !== null) return;
+    this.editingEntry.set(entry);
+    this.form.reset({
+      date: entry.date,
+      exercise: entry.exercise,
+      sets: entry.sets,
+      reps: entry.reps,
+      weight_lb: entry.weight_kg === null ? null : displayWeight(entry.weight_kg),
+    });
+    dateInput.focus();
+  }
+
+  protected cancelEdit(): void {
+    this.editingEntry.set(null);
+    this.form.reset({ date: today() });
+  }
+
+  protected save(): void {
+    if (this.saving() || this.deletingId() !== null) return;
+    this.saveMessage.set('');
+    this.saveError.set('');
     this.form.controls.date.updateValueAndValidity({ emitEvent: false });
     if (this.form.invalid) {
       this.form.markAllAsTouched();
-      this.addError.set('Please fix the highlighted fields first.');
+      this.saveError.set('Please fix the highlighted fields first.');
       return;
     }
     const value = this.form.getRawValue();
+    const originalWeight = this.editingEntry()?.weight_kg ?? null;
+    const weight = value.weight_lb === null
+      ? null
+      : originalWeight !== null && value.weight_lb === displayWeight(originalWeight)
+        ? originalWeight
+        : toKilograms(value.weight_lb);
     const entry: LogEntry = {
       id: null,
       date: value.date,
       exercise: value.exercise.trim(),
       sets: value.sets as number,
       reps: value.reps as number,
-      weight_kg: value.weight_kg,
+      weight_kg: weight,
     };
-    this.adding.set(true);
-    this.log
-      .addEntry(entry)
+    this.saving.set(true);
+    const id = this.editingEntry()?.id ?? null;
+    const request = id === null ? this.log.addEntry(entry) : this.log.updateEntry(id, entry);
+    request
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (saved) => {
-          // Keep the date and exercise for the next set; clear the numbers.
-          this.form.reset({ date: value.date, exercise: saved.exercise });
-          this.addMessage.set(`Logged ${saved.exercise}.`);
-          this.adding.set(false);
+          if (id === null) {
+            // Keep the date and exercise for the next set; clear the numbers.
+            this.form.reset({ date: value.date, exercise: saved.exercise });
+          } else {
+            this.cancelEdit();
+          }
+          this.saveMessage.set(id === null ? `Logged ${saved.exercise}.` : `Updated ${saved.exercise}.`);
+          this.saving.set(false);
           this.reload.next();
         },
         error: (err: unknown) => {
-          this.addError.set(errorText(err));
-          this.adding.set(false);
+          if (id !== null && err instanceof HttpErrorResponse && err.status === 404) {
+            this.cancelEdit();
+            this.reload.next();
+          }
+          this.saveError.set(errorText(err));
+          this.saving.set(false);
         },
       });
+  }
+
+  protected deleteEntry(entry: LogEntry): void {
+    const id = entry.id;
+    if (id === null || this.saving() || this.deletingId() !== null) return;
+    const weight = entry.weight_kg === null ? '' : ` at ${displayWeight(entry.weight_kg)} lb`;
+    const setsAndReps = `${entry.sets} sets × ${entry.reps} reps${weight}`;
+    if (!window.confirm(`Delete ${entry.exercise} from ${entry.date} (${setsAndReps})?`)) return;
+    this.deleteMessage.set('');
+    this.deleteError.set('');
+    this.deletingId.set(id);
+
+    this.log.deleteEntry(id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: () => {
+        if (this.editingEntry()?.id === id) this.cancelEdit();
+        this.deleteMessage.set(`Deleted ${entry.exercise}.`);
+        this.deletingId.set(null);
+        this.reload.next();
+      },
+      error: (err: unknown) => {
+        this.deleteError.set(`Couldn't delete the entry. ${errorText(err)}`);
+        this.deletingId.set(null);
+        if (err instanceof HttpErrorResponse && err.status === 404) {
+          if (this.editingEntry()?.id === id) this.cancelEdit();
+          this.reload.next();
+        }
+      },
+    });
   }
 
   /** True when a field is invalid and the user has touched it. */

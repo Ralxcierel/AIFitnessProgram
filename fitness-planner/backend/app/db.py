@@ -129,6 +129,32 @@ def add_log_entry(entry: LogEntry) -> LogEntry:
     return entry.model_copy(update={"id": cursor.lastrowid})
 
 
+def update_log_entry(entry_id: int, entry: LogEntry) -> LogEntry | None:
+    """Replace the saved values of one entry, keeping its id."""
+    connection = _connect()
+    try:
+        with connection:
+            cursor = connection.execute(
+                "UPDATE log_entries SET date = ?, exercise = ?, sets = ?, reps = ?, weight_kg = ?"
+                " WHERE id = ?",
+                (entry.date.isoformat(), entry.exercise, entry.sets, entry.reps, entry.weight_kg, entry_id),
+            )
+    finally:
+        connection.close()
+    return entry.model_copy(update={"id": entry_id}) if cursor.rowcount else None
+
+
+def delete_log_entry(entry_id: int) -> bool:
+    """Delete one entry and report whether it existed."""
+    connection = _connect()
+    try:
+        with connection:
+            cursor = connection.execute("DELETE FROM log_entries WHERE id = ?", (entry_id,))
+    finally:
+        connection.close()
+    return cursor.rowcount > 0
+
+
 def list_log_entries() -> list[LogEntry]:
     """All log entries, newest date first (newest entry first on the same day).
 

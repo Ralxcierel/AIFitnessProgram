@@ -2,6 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ButtonDirective } from 'primeng/button';
+import { Tooltip } from 'primeng/tooltip';
 import { FileUpload } from 'primeng/fileupload';
 import { ProgressBar } from 'primeng/progressbar';
 import type { FileSelectEvent } from 'primeng/types/fileupload';
@@ -68,7 +69,7 @@ export function slotsByDay(slots: FreeSlot[]): SlotDay[] {
 
 /** Plan page: upload a calendar, make a weekly plan, see it (Step B4). */
 @Component({
-  imports: [ButtonDirective, FileUpload, ProgressBar],
+  imports: [ButtonDirective, FileUpload, ProgressBar, Tooltip],
   selector: 'app-plan-page',
   templateUrl: './plan-page.html',
   styleUrl: './plan-page.css',

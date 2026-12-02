@@ -6,8 +6,10 @@ import { FormsModule } from '@angular/forms';
 import type ApexCharts from 'apexcharts/line';
 import { ButtonDirective } from 'primeng/button';
 import { Select } from 'primeng/select';
+import { Tooltip } from 'primeng/tooltip';
 import { Observable, catchError, forkJoin, of } from 'rxjs';
 import { LogEntry, PersonalBest, UserProfile, WeeklyPlan } from '../core/api.types';
+import { splitInches, toInches, toPounds } from '../core/imperial-units';
 import { LogService } from '../log/log.service';
 import { PlanService } from '../plan/plan.service';
 import { ProfileService } from '../profile/profile.service';
@@ -19,7 +21,7 @@ function exerciseKey(name: string): string {
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 @Component({
-  imports: [DatePipe, DecimalPipe, FormsModule, ButtonDirective, Select],
+  imports: [DatePipe, DecimalPipe, FormsModule, ButtonDirective, Select, Tooltip],
   selector: 'app-home',
   templateUrl: './home.html',
   styleUrl: './home.css',
@@ -28,6 +30,11 @@ export class Home {
   protected readonly loading = signal(true);
   protected readonly dataFailed = signal(false);
   protected readonly profile = signal<UserProfile | null>(null);
+  protected readonly toPounds = toPounds;
+  protected readonly height = computed(() => {
+    const cm = this.profile()?.height_cm;
+    return cm == null ? null : splitInches(Number(toInches(cm).toFixed(1)));
+  });
   protected readonly bests = signal<PersonalBest[]>([]);
   private readonly entries = signal<LogEntry[]>([]);
   private readonly plan = signal<WeeklyPlan | null>(null);
@@ -74,7 +81,7 @@ export class Home {
     }
     const points = Array.from(byDate, ([date, weight]) => ({
       x: Date.parse(`${date}T00:00:00Z`),
-      y: Number(weight.toFixed(1)),
+      y: Number(toPounds(weight).toFixed(1)),
     })).sort((a, b) => a.x - b.x);
 
     const daily: { x: number; y: number | null }[] = [];
@@ -96,7 +103,7 @@ export class Home {
       daily.push(point);
     }
 
-    const series = [{ name: 'Estimated 1RM (kg)', data: daily }];
+    const series = [{ name: 'Estimated 1RM (lb)', data: daily }];
     if (gaps.length) series.push({ name: 'Gap in workout history', data: gaps });
     return series;
   });
@@ -168,7 +175,7 @@ export class Home {
           stroke: { curve: 'straight', width: 3, lineCap: 'round', dashArray: [0, '0 7'] },
           markers: { size: [4, 0], hover: { sizeOffset: 0 } },
           xaxis: { type: 'datetime', labels: { datetimeUTC: true } },
-          yaxis: { title: { text: 'Estimated 1RM (kg)' }, decimalsInFloat: 1 },
+          yaxis: { title: { text: 'Estimated 1RM (lb)' }, decimalsInFloat: 1 },
           tooltip: { theme: 'dark', shared: false, enabledOnSeries: [0], x: { format: 'MMM d, yyyy' } },
         });
         await chart.render();

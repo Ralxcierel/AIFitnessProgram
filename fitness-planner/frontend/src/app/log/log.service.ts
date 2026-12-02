@@ -13,10 +13,20 @@ export class LogService {
     return this.http.post<LogEntry>('/api/log', entry);
   }
 
-  /** All entries, newest first. */
+  updateEntry(id: number, entry: LogEntry): Observable<LogEntry> {
+    return this.http.put<LogEntry>(`/api/log/${id}`, entry);
+  }
+
+  deleteEntry(id: number): Observable<void> {
+    return this.http.delete<void>(`/api/log/${id}`);
+  }
+
+  /** Names from the exercise catalog. */
   getExercises(): Observable<string[]> {
     return this.http.get<string[]>('/api/exercises');
   }
+
+  /** All entries, newest first. */
   getEntries(): Observable<LogEntry[]> {
     return this.http.get<LogEntry[]>('/api/log');
   }

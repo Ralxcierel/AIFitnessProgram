@@ -3,7 +3,9 @@
 Personal bests are computed in Python from the saved log entries (DESIGN.md §6).
 """
 
-from fastapi import APIRouter
+from typing import Annotated
+
+from fastapi import APIRouter, HTTPException, Path, Response
 from pydantic import Field, field_validator
 
 from . import db
@@ -13,6 +15,7 @@ from .plan_checks import allowed_names
 MAX_EXERCISE_LENGTH = 100
 MAX_SETS_OR_REPS = 1000
 MAX_WEIGHT_KG = 1000
+EntryId = Annotated[int, Path(ge=1, le=2**63 - 1)]  # SQLite INTEGER PRIMARY KEY
 
 
 class NewLogEntry(LogEntry):
@@ -50,6 +53,23 @@ def exercises() -> list[str]:
 def add_entry(entry: NewLogEntry) -> LogEntry:
     """Save one logged exercise; the server assigns the id."""
     return db.add_log_entry(LogEntry.model_validate(entry.model_dump()))
+
+
+@router.put("/api/log/{entry_id}")
+def update_entry(entry_id: EntryId, entry: NewLogEntry) -> LogEntry:
+    """Replace an entry using the id from the URL."""
+    saved = db.update_log_entry(entry_id, LogEntry.model_validate(entry.model_dump()))
+    if saved is None:
+        raise HTTPException(status_code=404, detail="Workout entry not found")
+    return saved
+
+
+@router.delete("/api/log/{entry_id}", status_code=204)
+def delete_entry(entry_id: EntryId) -> Response:
+    """Remove one saved workout entry."""
+    if not db.delete_log_entry(entry_id):
+        raise HTTPException(status_code=404, detail="Workout entry not found")
+    return Response(status_code=204)
 
 
 @router.get("/api/log")

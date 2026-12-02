@@ -81,7 +81,9 @@ describe('ProfilePage', () => {
   it('loads the saved profile into the card', async () => {
     await loadWith(SAMPLE);
     expect(field<HTMLInputElement>('name').value).toBe('Sam Sample');
-    expect(field<HTMLInputElement>('height_cm').value).toBe('180');
+    expect(field<HTMLInputElement>('height_ft').value).toBe('5');
+    expect(field<HTMLInputElement>('height_in').value).toBe('10.87');
+    expect(field<HTMLInputElement>('weight_lb').value).toBe('176.37');
     const experience = field<HTMLElement>('experience');
     expect(experience.textContent?.trim()).toBe('Beginner');
     field<HTMLLabelElement>('experience-label').click();
@@ -99,14 +101,14 @@ describe('ProfilePage', () => {
 
   it('filters letters and signs and permits a decimal point only in decimal fields', async () => {
     await loadWith(SAMPLE);
-    for (const id of ['height_cm', 'weight_kg', 'workout_days', 'session_minutes']) {
+    for (const id of ['height_ft', 'height_in', 'weight_lb', 'workout_days', 'session_minutes']) {
       const element = field<HTMLInputElement>(id);
       for (const key of ['e', 'a', '+', '-']) {
         const event = new KeyboardEvent('keydown', { key, cancelable: true });
         expect(element.dispatchEvent(event)).toBe(false);
       }
       const edit = new InputEvent('beforeinput', { data: '.', cancelable: true });
-      expect(element.dispatchEvent(edit)).toBe(id === 'height_cm' || id === 'weight_kg');
+      expect(element.dispatchEvent(edit)).toBe(id === 'height_in' || id === 'weight_lb');
       const shortcut = new KeyboardEvent('keydown', { key: 'a', ctrlKey: true, cancelable: true });
       expect(element.dispatchEvent(shortcut)).toBe(true);
     }
@@ -114,7 +116,7 @@ describe('ProfilePage', () => {
 
   it('rejects exponent notation in the form if it reaches the input', async () => {
     await loadWith(SAMPLE);
-    type('height_cm', '1.8e2');
+    type('height_ft', '1.8e2');
     submit('.card');
     http.expectNone('/api/profile');
     expect(await text()).toContain('Please fix the highlighted fields first.');
@@ -135,7 +137,8 @@ describe('ProfilePage', () => {
     await loadWith(SAMPLE);
     type('goals', 'get stronger,  ,run 5k , swim');
     type('health_notes', '   ');
-    type('weight_kg', '78.5');
+    type('weight_lb', '170');
+    type('height_in', '11');
     field<HTMLElement>('experience').click();
     await fixture.whenStable();
     const intermediate = page().querySelector<HTMLElement>(
@@ -150,13 +153,24 @@ describe('ProfilePage', () => {
     const sent = request.request.body as UserProfile;
     expect(sent).toEqual({
       ...SAMPLE,
-      weight_kg: 78.5,
+      height_cm: 180.34,
+      weight_kg: 77.1107029,
       experience: 'intermediate',
       goals: ['get stronger', 'run 5k', 'swim'],
       health_notes: null,
     });
     request.flush(sent);
     expect(await text()).toContain('Saved.');
+  });
+
+  it('preserves exact stored measurements when editing other profile fields', async () => {
+    const saved = { ...SAMPLE, height_cm: 100.001, weight_kg: 299.999 };
+    await loadWith(saved);
+    type('name', 'Sam');
+    submit('.card');
+    const request = http.expectOne({ method: 'PUT', url: '/api/profile' });
+    expect(request.request.body).toEqual({ ...saved, name: 'Sam' });
+    request.flush(request.request.body);
   });
 
   it('blocks saving a value outside its range', async () => {
@@ -199,7 +213,8 @@ describe('ProfilePage', () => {
     const shown = await text();
     expect(shown).toContain('You: I am Sam, 180 cm');
     expect(shown).toContain('Assistant: Thanks! What is your weight?');
-    expect(field<HTMLInputElement>('height_cm').value).toBe('180');
+    expect(field<HTMLInputElement>('height_ft').value).toBe('5');
+    expect(field<HTMLInputElement>('height_in').value).toBe('10.87');
     expect(field<HTMLTextAreaElement>('chat-message').value).toBe('');
 
     type('chat-message', '80 kg');
