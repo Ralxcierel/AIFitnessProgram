@@ -1,5 +1,5 @@
 .profile-summary {
-  border-block-end: 1px solid var(--p-content-border-color, #ddd);
+  border-block-end: 1px solid var(--line);
   padding-block-end: 1rem;
 }
 
@@ -11,7 +11,7 @@
 }
 
 .stats dt {
-  color: var(--p-text-muted-color, #52676e);
+  color: var(--text-muted);
   font-size: 0.8rem;
 }
 
@@ -40,17 +40,31 @@
 table {
   width: 100%;
   border-collapse: collapse;
+  font-size: 0.92rem;
 }
 
 th,
 td {
-  padding: 0.25rem 0.5rem;
-  border-bottom: 1px solid #ddd;
+  padding: 0.65rem 0.55rem;
+  border-bottom: 1px solid var(--line);
   text-align: left;
+  white-space: nowrap;
+}
+
+th {
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+tbody tr:hover {
+  background: rgb(115 163 220 / 7%);
 }
 
 .graph-caption {
-  color: var(--p-text-muted-color, #52676e);
+  color: var(--text-muted);
   font-size: 0.875rem;
   margin: 0;
 }
@@ -81,6 +95,14 @@ td {
 
 .notice {
   margin-block: 0.75rem;
+}
+
+.today-workout {
+  margin-block-start: 2rem;
+}
+
+.today-workout ul {
+  padding-inline-start: 1.25rem;
 }
 
 @media (max-width: 45rem) {

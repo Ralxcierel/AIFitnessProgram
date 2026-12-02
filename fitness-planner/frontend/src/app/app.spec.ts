@@ -104,6 +104,7 @@ describe('App', () => {
     await TestBed.inject(Router).navigateByUrl('/log');
     const http = TestBed.inject(HttpTestingController);
     http.expectOne('/api/profile').flush({ name: 'Jordan' });
+    http.expectOne('/api/exercises').flush(['Squat']);
     http.expectOne('/api/plan/current').flush({}, { status: 404, statusText: 'Not Found' });
     http.expectOne('/api/log').flush([]);
     http.expectOne('/api/log/bests').flush([]);

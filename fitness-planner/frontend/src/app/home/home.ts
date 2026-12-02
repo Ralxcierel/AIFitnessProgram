@@ -1,4 +1,4 @@
-import { DecimalPipe, formatDate } from '@angular/common';
+import { DatePipe, DecimalPipe, formatDate } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, ElementRef, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -19,7 +19,7 @@ function exerciseKey(name: string): string {
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 @Component({
-  imports: [DecimalPipe, FormsModule, ButtonDirective, Select],
+  imports: [DatePipe, DecimalPipe, FormsModule, ButtonDirective, Select],
   selector: 'app-home',
   templateUrl: './home.html',
   styleUrl: './home.css',
@@ -31,6 +31,7 @@ export class Home {
   protected readonly bests = signal<PersonalBest[]>([]);
   private readonly entries = signal<LogEntry[]>([]);
   private readonly plan = signal<WeeklyPlan | null>(null);
+  private readonly today = formatDate(new Date(), 'yyyy-MM-dd', 'en-US');
   private readonly plot = viewChild<ElementRef<HTMLDivElement>>('plot');
   protected readonly selected = signal<string | null>(null);
   private readonly displayed = signal<string | null>(null);
@@ -100,16 +101,24 @@ export class Home {
     return series;
   });
 
+  private readonly sessions = computed(() =>
+    [...(this.plan()?.sessions ?? [])].sort((a, b) => a.start.localeCompare(b.start)),
+  );
+
+  private readonly todayIndex = computed(() =>
+    this.sessions().findIndex((session) => session.start.slice(0, 10) === this.today),
+  );
+
+  protected readonly todaySession = computed(() => this.sessions()[this.todayIndex()]);
+
   protected readonly splitDay = computed(() => {
     const plan = this.plan();
     if (!plan) return 'No plan yet';
-    const today = formatDate(new Date(), 'yyyy-MM-dd', 'en-US');
-    const sessions = [...plan.sessions].sort((a, b) => a.start.localeCompare(b.start));
-    const index = sessions.findIndex((session) => session.start.slice(0, 10) === today);
-    if (index >= 0) return `Day ${index + 1} · ${sessions[index].focus}`;
+    const session = this.todaySession();
+    if (session) return `Day ${this.todayIndex() + 1} · ${session.focus}`;
     const week = new Date(`${plan.week_of}T00:00:00Z`);
     week.setUTCDate(week.getUTCDate() + 7);
-    return today >= plan.week_of && today < week.toISOString().slice(0, 10)
+    return this.today >= plan.week_of && this.today < week.toISOString().slice(0, 10)
       ? 'Rest day'
       : 'No current plan';
   });
@@ -148,15 +157,19 @@ export class Home {
       ]).then(async ([{ default: Chart }]) => {
         if (cancelled) return;
         chart = new Chart(plot, {
-          chart: { type: 'line', height: 260, toolbar: { show: false }, animations: { enabled: false } },
+          chart: {
+            type: 'line', height: 260, foreColor: '#9aaabe',
+            toolbar: { show: false }, animations: { enabled: false },
+          },
           series,
-          colors: ['#087f75', '#087f75'],
+          colors: ['#6fa9e8', '#6fa9e8'],
+          grid: { borderColor: 'rgba(166, 190, 220, 0.14)' },
           legend: { show: false },
           stroke: { curve: 'straight', width: 3, lineCap: 'round', dashArray: [0, '0 7'] },
           markers: { size: [4, 0], hover: { sizeOffset: 0 } },
           xaxis: { type: 'datetime', labels: { datetimeUTC: true } },
           yaxis: { title: { text: 'Estimated 1RM (kg)' }, decimalsInFloat: 1 },
-          tooltip: { shared: false, enabledOnSeries: [0], x: { format: 'MMM d, yyyy' } },
+          tooltip: { theme: 'dark', shared: false, enabledOnSeries: [0], x: { format: 'MMM d, yyyy' } },
         });
         await chart.render();
       }).catch(() => {

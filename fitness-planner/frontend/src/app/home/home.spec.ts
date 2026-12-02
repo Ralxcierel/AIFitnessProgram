@@ -86,7 +86,12 @@ describe('Home', () => {
       { exercise: 'Squat', date: '2026-11-30', best_weight_kg: 90 },
     ], {
       week_of: today,
-      sessions: [{ start: today + 'T08:00:00', end: today + 'T09:00:00', focus: 'Legs', exercises: [] }],
+      sessions: [{
+        start: today + 'T08:00:00',
+        end: today + 'T09:00:00',
+        focus: 'Legs',
+        exercises: [{ name: 'Squat', activity_type: 'strength', sets: 3, reps: 5 }],
+      }],
       notes: [],
     });
 
@@ -96,6 +101,7 @@ describe('Home', () => {
     expect(page).toContain('74 kg');
     expect(page).toContain('176 cm');
     expect(page).toContain('Day 1 · Legs');
+    expect(home.querySelector('.today-workout li')?.textContent).toBe('Squat (3 × 5)');
     const record = Array.from(home.querySelectorAll('.records tbody td'), (cell) => cell.textContent);
     expect(record).toEqual(['Squat', '90', '2026-11-30']);
   });

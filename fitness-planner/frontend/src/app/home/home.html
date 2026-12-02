@@ -79,3 +79,15 @@
     }
   </section>
 </div>
+
+@if (todaySession(); as session) {
+  <section class="today-workout" aria-labelledby="today-title">
+    <h2 id="today-title">Today's workout</h2>
+    <p>{{ session.start.slice(0, 19) | date:'shortTime' }} – {{ session.end.slice(0, 19) | date:'shortTime' }}</p>
+    <ul>
+      @for (exercise of session.exercises; track $index) {
+        <li>{{ exercise.name }} ({{ exercise.sets }} × {{ exercise.reps }})</li>
+      }
+    </ul>
+  </section>
+}

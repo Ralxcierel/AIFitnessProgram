@@ -14,6 +14,9 @@ export class LogService {
   }
 
   /** All entries, newest first. */
+  getExercises(): Observable<string[]> {
+    return this.http.get<string[]>('/api/exercises');
+  }
   getEntries(): Observable<LogEntry[]> {
     return this.http.get<LogEntry[]>('/api/log');
   }

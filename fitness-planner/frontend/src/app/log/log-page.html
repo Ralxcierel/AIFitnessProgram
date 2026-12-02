@@ -22,18 +22,25 @@
       }
 
       <label for="exercise">Exercise</label>
-      <input
-        pInputText
+      <select
         id="exercise"
         formControlName="exercise"
-        autocomplete="off"
-        [invalid]="showError('exercise')"
-        [attr.maxlength]="maxLength"
         [attr.aria-describedby]="errorId('exercise')"
         [attr.aria-invalid]="showError('exercise')"
-      />
+        [class.invalid]="showError('exercise')"
+      >
+        <option value="" disabled>Choose an exercise</option>
+        @for (exercise of exercises(); track exercise) {
+          <option [value]="exercise">{{ exercise }}</option>
+        }
+      </select>
+      @if (exerciseLoading()) {
+        <small class="hint">Loading exercises…</small>
+      } @else if (exerciseLoadError()) {
+        <small class="error" role="alert">{{ exerciseLoadError() }}</small>
+      }
       @if (showError('exercise')) {
-        <small id="exercise-error" class="error">Enter a name of up to 100 characters.</small>
+        <small id="exercise-error" class="error">Choose an exercise from the list.</small>
       }
 
       <label for="sets">Sets</label>
@@ -93,7 +100,7 @@
         <small id="weight_kg-error" class="error">From 0 to 1000 kg, or leave it empty.</small>
       }
 
-      <button pButton type="submit"  severity="secondary" [disabled]="adding()">Log it</button>
+      <button pButton type="submit"  severity="secondary" [disabled]="adding() || exerciseLoading() || !exercises().length">Log it</button>
       @if (addMessage()) {
         <p role="status">{{ addMessage() }}</p>
       }

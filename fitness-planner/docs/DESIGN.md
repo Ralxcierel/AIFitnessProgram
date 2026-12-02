@@ -104,6 +104,7 @@ docs/
 | POST | `/api/log` | `LogEntry` | `LogEntry` | A |
 | GET | `/api/log` | — | `[LogEntry]` | A |
 | GET | `/api/log/bests` | — | `[PersonalBest]` | A |
+| GET | `/api/exercises` | — | `[str]` (exercise names from `exercises.json`) | A |
 
 Errors return `{"error": str, "detail": str | null}` with a fitting HTTP status. A guardrail refusal in the profile chat returns 200 with a normal `ProfileChatResponse`: `refused` is `true` and `reply` holds the message for the UI to show. A refused `/api/plan` request returns **400** with `{"error": "Request refused", "detail": "<message for the UI to show>"}`; `WeeklyPlan` has no refusal field (settled in step C3).
 

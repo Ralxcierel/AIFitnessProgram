@@ -22,6 +22,7 @@ from backend.app.schemas import LogEntry, PersonalBest
 
 LOG_URL = "/api/log"
 BESTS_URL = "/api/log/bests"
+EXERCISES_URL = "/api/exercises"
 
 
 @pytest.fixture(autouse=True)
@@ -167,6 +168,14 @@ def test_weight_is_optional(client: TestClient) -> None:
 def test_get_log_is_empty_at_first(client: TestClient) -> None:
     assert client.get(LOG_URL).json() == []
     assert client.get(BESTS_URL).json() == []
+
+
+def test_exercises_endpoint_returns_the_plan_allow_list(client: TestClient) -> None:
+    result = client.get(EXERCISES_URL)
+    assert result.status_code == 200
+    assert result.json() == workout_log.allowed_names()
+    assert len(result.json()) >= 180
+    assert len({name.casefold() for name in result.json()}) == len(result.json())
 
 
 def test_bests_endpoint_uses_the_saved_log(client: TestClient) -> None:
