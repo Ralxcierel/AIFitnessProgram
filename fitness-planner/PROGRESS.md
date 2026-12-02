@@ -20,6 +20,8 @@ Agents: read this at `/start`, update the step status as you finish each step, a
 
 **B4 calendar chooser:** PrimeNG 21 FileUpload uses an advanced template with a drop zone, file preview, size meter, and Choose, Upload, and Clear controls. The existing calendar service runs after Upload, with one `.ics` file up to 200 KB. All 89 frontend tests passed. The production build succeeded with a bundle-size warning.
 
+**A4 Home and Log (2026-12-02):** The saved name appears at the right of the navigation bar. Home shows weight, height, today's split session, and a scrollable personal-bests table styled like Log. Home no longer displays backend health. The chart uses the highest estimated 1-rep max per date, with dotted lines across gaps in the log. Log displays the saved week's sessions, exercises, sets, and reps below the entry form. All 90 frontend tests passed, and the production build succeeded with the initial bundle-size warning.
+
 ## Next up
 
 1. ~~Run `backend\.venv\Scripts\python.exe -m pytest` (in `backend/`) and `npm test -- --watch=false` (in `frontend/`) in a normal terminal to verify tests pass (they could not run/complete in the Linux sandbox on 2026-12-01).~~ Done 2026-12-01 by Ben on Windows after merging Jadon's branch: 631 back-end and 89 front-end tests passed.

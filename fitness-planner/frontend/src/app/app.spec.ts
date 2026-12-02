@@ -4,6 +4,8 @@ import { Router } from '@angular/router';
 import { vi } from 'vitest';
 import { App } from './app';
 import { appConfig } from './app.config';
+import { UserProfile } from './core/api.types';
+import { ProfileService } from './profile/profile.service';
 
 describe('App', () => {
   beforeEach(() => {
@@ -23,11 +25,18 @@ describe('App', () => {
       const fixture = TestBed.createComponent(App);
       fixture.detectChanges();
       await TestBed.inject(Router).navigateByUrl(path);
-      TestBed.inject(HttpTestingController).expectOne('/api/health').flush({ status: 'ok' });
+      const http = TestBed.inject(HttpTestingController);
+      http.expectNone('/api/health');
+      http.expectOne('/api/profile').flush({ name: 'Jordan', weight_kg: null, height_cm: null });
+      http.expectOne('/api/log').flush([]);
+      http.expectOne('/api/log/bests').flush([]);
+      http.expectOne('/api/plan/current').flush({}, { status: 404, statusText: 'Not Found' });
       await fixture.whenStable();
 
       const page = fixture.nativeElement as HTMLElement;
-      expect(page.querySelector('main h1')?.textContent).toBe('Fitness Planner');
+      expect(page.querySelector('main h1')?.textContent).toBe('Home');
+      expect(page.querySelector('nav .p-menubar-end .profile-name')?.textContent).toBe('Jordan');
+      expect(page.querySelector('main')?.textContent).not.toContain('Jordan');
     });
   }
 
@@ -35,7 +44,8 @@ describe('App', () => {
     const fixture = TestBed.createComponent(App);
     fixture.detectChanges();
     await TestBed.inject(Router).navigateByUrl('/profile');
-    TestBed.inject(HttpTestingController).expectOne('/api/profile').flush({
+    const http = TestBed.inject(HttpTestingController);
+    const profile: UserProfile = {
       name: null,
       height_cm: null,
       weight_kg: null,
@@ -49,7 +59,8 @@ describe('App', () => {
       health_notes: null,
       dietary_preferences: [],
       dietary_restrictions: [],
-    });
+    };
+    http.expectOne('/api/profile').flush(profile);
     await fixture.whenStable();
 
     const page = fixture.nativeElement as HTMLElement;
@@ -64,13 +75,21 @@ describe('App', () => {
     const currentLinks = links.filter((link) => link.getAttribute('aria-current') === 'page');
     expect(currentLinks.map((link) => link.getAttribute('href'))).toEqual(['/profile']);
     expect(page.ownerDocument.getElementById('p-license-host')).toBeNull();
+
+    const saved = { ...profile, name: 'Jordan' };
+    TestBed.inject(ProfileService).saveProfile(saved).subscribe();
+    http.expectOne({ method: 'PUT', url: '/api/profile' }).flush(saved);
+    await fixture.whenStable();
+    expect(page.querySelector('nav .p-menubar-end .profile-name')?.textContent).toBe('Jordan');
   });
 
   it('shows the plan page at /plan', async () => {
     const fixture = TestBed.createComponent(App);
     fixture.detectChanges();
     await TestBed.inject(Router).navigateByUrl('/plan');
-    TestBed.inject(HttpTestingController)
+    const http = TestBed.inject(HttpTestingController);
+    http.expectOne('/api/profile').flush({ name: null });
+    http
       .expectOne('/api/plan/current')
       .flush({ error: 'No plan yet', detail: null }, { status: 404, statusText: 'Not Found' });
     await fixture.whenStable();
@@ -84,11 +103,14 @@ describe('App', () => {
     fixture.detectChanges();
     await TestBed.inject(Router).navigateByUrl('/log');
     const http = TestBed.inject(HttpTestingController);
+    http.expectOne('/api/profile').flush({ name: 'Jordan' });
+    http.expectOne('/api/plan/current').flush({}, { status: 404, statusText: 'Not Found' });
     http.expectOne('/api/log').flush([]);
     http.expectOne('/api/log/bests').flush([]);
     await fixture.whenStable();
 
     const page = fixture.nativeElement as HTMLElement;
     expect(page.querySelector('main h1')?.textContent).toBe('Workout log');
+    expect(page.querySelector('nav .p-menubar-end .profile-name')?.textContent).toBe('Jordan');
   });
 });

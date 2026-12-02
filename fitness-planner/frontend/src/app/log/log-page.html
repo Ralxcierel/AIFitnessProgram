@@ -101,6 +101,29 @@
         <p class="error" role="alert">{{ addError() }}</p>
       }
     </form>
+    <section class="current-plan" aria-labelledby="current-plan-title">
+      <h2 id="current-plan-title">Current plan</h2>
+      @if (planLoading()) {
+        <p role="status">Loading your plan…</p>
+      } @else if (planError()) {
+        <p class="error" role="alert">{{ planError() }}</p>
+      } @else if (currentPlan(); as plan) {
+        <p>Week of {{ plan.week_of | date:'MMM d, y' }}</p>
+        @for (session of plan.sessions; track $index) {
+          <h3>{{ session.start.slice(0, 10) | date:'EEE, MMM d' }} · {{ session.focus }}</h3>
+          <ul>
+            @for (exercise of session.exercises; track $index) {
+              <li>{{ exercise.name }} ({{ exercise.sets }} × {{ exercise.reps }})</li>
+            }
+          </ul>
+        } @empty {
+          <p class="empty">This plan has no sessions.</p>
+        }
+        <a routerLink="/plan">View full plan</a>
+      } @else {
+        <p class="empty">No plan yet. <a routerLink="/plan">Create a plan</a></p>
+      }
+    </section>
   </section>
 
   <section class="results">

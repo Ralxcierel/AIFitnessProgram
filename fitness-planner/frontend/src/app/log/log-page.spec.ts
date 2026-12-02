@@ -1,6 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { LogEntry, PersonalBest } from '../core/api.types';
 import { LogPage, today, workoutDateRange } from './log-page';
 
@@ -56,15 +57,21 @@ describe('LogPage', () => {
     (page().querySelector('form') as HTMLFormElement).dispatchEvent(new Event('submit'));
   };
   const answerLoad = async (entries: LogEntry[], bests: PersonalBest[]): Promise<void> => {
+    answerMissingPlan();
     http.expectOne({ method: 'GET', url: '/api/log' }).flush(entries);
     http.expectOne('/api/log/bests').flush(bests);
     await fixture.whenStable();
+  };
+  const answerMissingPlan = (): void => {
+    for (const request of http.match('/api/plan/current')) {
+      request.flush({}, { status: 404, statusText: 'Not Found' });
+    }
   };
 
   beforeEach(() => {
     TestBed.configureTestingModule({
       imports: [LogPage],
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
     });
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(LogPage);
@@ -127,6 +134,25 @@ describe('LogPage', () => {
     const shown = await text();
     expect(shown).toContain('Nothing logged yet.');
     expect(shown).toContain('No personal bests yet.');
+    expect(shown).toContain('No plan yet.');
+  });
+
+  it('shows exercises and targets from the saved weekly plan', async () => {
+    http.expectOne('/api/plan/current').flush({
+      week_of: '2026-11-30',
+      sessions: [{
+        start: '2026-11-30T08:00:00',
+        end: '2026-11-30T09:00:00',
+        focus: 'Legs',
+        exercises: [{ name: 'Squat', activity_type: 'strength', sets: 3, reps: 5 }],
+      }],
+      notes: [],
+    });
+    await answerLoad([], []);
+    const plan = page().querySelector('.current-plan');
+    expect(plan?.querySelector('h3')?.textContent).toContain('Mon, Nov 30 · Legs');
+    expect(plan?.querySelector('li')?.textContent).toBe('Squat (3 × 5)');
+    expect(plan?.querySelector('a')?.getAttribute('href')).toBe('/plan');
   });
 
   it('shows the entries and the bests', async () => {
@@ -143,6 +169,7 @@ describe('LogPage', () => {
   });
 
   it('says so when the log cannot be loaded', async () => {
+    answerMissingPlan();
     const bests = http.expectOne('/api/log/bests');
     http.expectOne('/api/log').error(new ProgressEvent('error'));
     expect(bests.cancelled).toBe(true);
@@ -243,6 +270,7 @@ describe('LogPage', () => {
   });
 
   it('shows no empty-log messages while loading or after a load error', async () => {
+    answerMissingPlan();
     await fixture.whenStable();
     let shown = page().textContent ?? '';
     expect(shown).toContain('Loading your log…');

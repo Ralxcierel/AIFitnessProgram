@@ -1,5 +1,5 @@
 <nav aria-label="Main navigation">
-  <p-menubar [model]="items" breakpoint="0px">
+  <p-menubar [model]="items" breakpoint="40rem">
     <ng-template #item let-item>
       <a
         class="p-menubar-item-link"
@@ -12,6 +12,11 @@
         <span class="p-menubar-item-icon" [class]="item.icon" aria-hidden="true"></span>
         <span class="p-menubar-item-label">{{ item.label }}</span>
       </a>
+    </ng-template>
+    <ng-template #end>
+      @if (profileName(); as name) {
+        <span class="profile-name" [title]="name">{{ name }}</span>
+      }
     </ng-template>
   </p-menubar>
 </nav>

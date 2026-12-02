@@ -1,3 +1,5 @@
+import { DatePipe } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
@@ -9,12 +11,14 @@ import {
   ValidatorFn,
   Validators,
 } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { ButtonDirective } from 'primeng/button';
 import { InputText } from 'primeng/inputtext';
 import { Subject, catchError, forkJoin, map, of, startWith, switchMap } from 'rxjs';
-import { LogEntry, PersonalBest } from '../core/api.types';
+import { LogEntry, PersonalBest, WeeklyPlan } from '../core/api.types';
 import { errorText } from '../core/error-text';
 import { NumericEntry } from '../core/numeric-entry';
+import { PlanService } from '../plan/plan.service';
 import { LogService } from './log.service';
 
 /** Same limits as in backend/app/workout_log.py. */
@@ -72,7 +76,7 @@ function exerciseName(control: AbstractControl): ValidationErrors | null {
 /** Workout log page: add entries, see them, and see personal bests (Step A4). */
 @Component({
   selector: 'app-log-page',
-  imports: [ReactiveFormsModule, ButtonDirective, InputText, NumericEntry],
+  imports: [DatePipe, ReactiveFormsModule, RouterLink, ButtonDirective, InputText, NumericEntry],
   templateUrl: './log-page.html',
   styleUrl: './log-page.css',
 })
@@ -107,8 +111,24 @@ export class LogPage {
   protected readonly adding = signal(false);
   protected readonly addMessage = signal('');
   protected readonly addError = signal('');
+  protected readonly currentPlan = signal<WeeklyPlan | null>(null);
+  protected readonly planLoading = signal(true);
+  protected readonly planError = signal('');
 
   constructor() {
+    inject(PlanService).getCurrentPlan().pipe(takeUntilDestroyed()).subscribe({
+      next: (plan) => {
+        this.currentPlan.set(plan);
+        this.planLoading.set(false);
+      },
+      error: (error: unknown) => {
+        if (!(error instanceof HttpErrorResponse && error.status === 404)) {
+          this.planError.set(`Couldn't load your current plan. ${errorText(error)}`);
+        }
+        this.planLoading.set(false);
+      },
+    });
+
     // Old results no longer apply once the form changes.
     this.form.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => {
       this.addMessage.set('');

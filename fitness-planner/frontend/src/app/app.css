@@ -1,0 +1,8 @@
+.profile-name {
+  display: block;
+  max-inline-size: min(16rem, 45vw);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}

@@ -1,6 +1,81 @@
-<h1>Fitness Planner</h1>
-@if (failed()) {
-  <p role="alert">Can't connect to the back end. Is it running on port 8000?</p>
-} @else {
-  <p role="status">Back end status: {{ status() }}</p>
+<header class="profile-summary">
+  @let user = profile();
+  <h1>Home</h1>
+  <dl class="stats">
+    <div>
+      <dt>Weight</dt>
+      <dd>{{ user?.weight_kg != null ? (user?.weight_kg | number:'1.0-1') + ' kg' : '—' }}</dd>
+    </div>
+    <div>
+      <dt>Height</dt>
+      <dd>{{ user?.height_cm != null ? (user?.height_cm | number:'1.0-1') + ' cm' : '—' }}</dd>
+    </div>
+    <div>
+      <dt>Day of split</dt>
+      <dd>{{ loading() ? '—' : splitDay() }}</dd>
+    </div>
+  </dl>
+</header>
+
+@if (dataFailed()) {
+  <p class="notice" role="status">Some dashboard data could not be loaded.</p>
 }
+
+<div class="panels">
+  <section>
+    <h2 id="pr-title">Personal bests</h2>
+    @if (loading()) {
+      <p>Loading personal records…</p>
+    } @else if (bests().length) {
+      <div class="records" role="region" aria-labelledby="pr-title" tabindex="0">
+        <table aria-labelledby="pr-title">
+          <thead>
+            <tr>
+              <th scope="col">Exercise</th>
+              <th scope="col">Best (kg)</th>
+              <th scope="col">Date</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (best of bests(); track best.exercise) {
+              <tr>
+                <td>{{ best.exercise }}</td>
+                <td>{{ best.best_weight_kg }}</td>
+                <td>{{ best.date }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <p>Log a weighted exercise to see your personal records.</p>
+    }
+  </section>
+
+  <section aria-labelledby="graph-title">
+    <h2 id="graph-title">Estimated 1-rep max</h2>
+    @if (shownExercise(); as exercise) {
+      <p class="graph-caption" aria-live="polite">
+        {{ exercise }} · Highest estimate per day
+        @if (chartSeries().length > 1) {
+          <span> · Dotted lines span days without a log entry</span>
+        }
+      </p>
+      <div class="plot" #plot [hidden]="chartFailed()"></div>
+      @if (chartFailed()) {
+        <p class="notice" role="status">The chart could not load.</p>
+      }
+      <form class="chart-controls" (submit)="showGraph($event)">
+        <div class="exercise-select">
+          <label id="chart-exercise-label" for="chart-exercise" (click)="exerciseSelect.focus()">Exercise</label>
+          <p-select #exerciseSelect inputId="chart-exercise" ariaLabelledBy="chart-exercise-label"
+            [options]="options()" optionLabel="label" optionValue="value"
+            [ngModel]="selected()" (ngModelChange)="selected.set($event)" [ngModelOptions]="{standalone: true}" />
+        </div>
+        <button pButton type="submit" severity="secondary">Show graph</button>
+      </form>
+    } @else {
+      <p>{{ loading() ? 'Loading workout history…' : 'Log a weighted lift to see your progress.' }}</p>
+    }
+  </section>
+</div>
